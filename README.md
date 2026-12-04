@@ -1,5 +1,5 @@
-비트코인 양자내성 전환 연구  
-Bitcoin Post-Quantum Cryptography (PQC) Transition Research  
+비트코인 양자내성 전환을 위한 비대칭 방어형 512비트 상수 시간 스펀지 해시(Taegeuk Dual-Radix Sponge) 연구.  
+Asymmetric-Defense 512-Bit Constant-Time Sponge Hash (Taegeuk Dual-Radix Sponge) for Post-Quantum Bitcoin Transition.  
 
 • Author: KYG (aijungeum@gmail.com)  
 • Affiliation: AiJungEum Research (https://aijungeum.com)  
