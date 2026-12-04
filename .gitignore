@@ -1,5 +1,5 @@
 .DS_Store
 
-/target
-/__pycache__
+target/
+__pycache__/
 
