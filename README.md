@@ -1,9 +1,14 @@
 비트코인 양자내성 전환 연구  
 Bitcoin Post-Quantum Cryptography (PQC) Transition Research  
 
+비트코인 양자내성 암호(SLH-DSA-128s)를 위한 상수 시간 512비트 이중 진법 스펀지 해시로, 9배의 안전 마진, 12.37ms의 빠른 검증 속도, 그리고 940:1 비율의 비대칭 스팸 방어 기능을 제공합니다.  
+Constant-time 512-bit dual-radix sponge hash for Bitcoin PQC (SLH-DSA-128s), featuring a 9x security margin, 12.37ms verification, and 940:1 asymmetric spam defense.  
+<br>
+
 cargo run --release  
      Prior Research: taegeuk-dual-radix-aje  
      https://github.com/aijungeum/taegeuk-dual-radix-aje  
+<br>
 
 cargo bench --bench slh_dsa_bench  
      논문 5.2장  
@@ -13,6 +18,7 @@ cargo bench --bench slh_dsa_bench
      Section 5.2 of the Paper  
      Precisely measures actual signature generation (Sign) and verification (Verify) latencies by swapping the underlying hash engine of the NIST post-quantum digital signature standard SLH-DSA-128s (FIPS 205).  
      Empirically demonstrates the 940:1 asymmetric spam-deterrence profile (11.64 s Sign vs. 12.37 ms Verify) and practical full-node verification performance.  
+<br>
 
 cargo test test_zk_arithmetization_report -- --nocapture  
      논문 5.3장  
