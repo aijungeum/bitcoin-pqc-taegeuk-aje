@@ -55,7 +55,8 @@ Constant-time 512-bit dual-radix sponge hash for Bitcoin PQC (SLH-DSA-128s), fea
 ## Security & AI-Threat Defense Architecture  
 
 ### 1. Bridging Symmetric Hashing to Post-Quantum Signatures  
-While the `Taegeuk Dual-Radix Sponge Hash` is a symmetric cryptographic primitive inherently resistant to quantum algorithms, symmetric hashing alone cannot provide publicly verifiable digital signatures. By integrating it as the core hash engine inside `NIST FIPS 205 (SLH-DSA-128s)`, we achieve full post-quantum digital signature functionality with zero on-chain size overhead (7,856 bytes).  
+* Establishing a Post-Quantum Foundation: The Taegeuk Dual-Radix Sponge Hash is a symmetric cryptographic hash function featuring a 512-bit state space. Unlike elliptic curve cryptography (ECDSA/Schnorr), which is vulnerable to Shor's algorithm, it inherently guarantees post-quantum security against quantum adversaries.  
+* Digital Signature Implementation: Since a symmetric hash function alone cannot provide public-key-based third-party verification, the proposed primitive is integrated as the internal hash engine of SLH-DSA-128s (FIPS 205)—the NIST standard stateless hash-based signature scheme—enabling complete Bitcoin transaction signing and verification.  
 
 ### 2. Intentional Asymmetric Cost Ratio (940:1)  
 * User Signing (~11.64 s): Negligible impact on individual users given Bitcoin’s 10-minute (600 s) block interval (< 2% of confirmation time).  
