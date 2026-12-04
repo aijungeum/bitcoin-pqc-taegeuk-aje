@@ -1,6 +1,11 @@
 비트코인 양자내성 전환 연구  
 Bitcoin Post-Quantum Cryptography (PQC) Transition Research  
 
+• Author: KYG (aijungeum@gmail.com)  
+• Affiliation: AiJungEum Research (https://aijungeum.com)  
+• Repository: https://github.com/aijungeum/bitcoin-pqc-taegeuk-aje  
+• Date: December 4, 2026  
+
 비트코인 양자내성 암호(SLH-DSA-128s)를 위한 상수 시간 512비트 이중 진법 스펀지 해시로, 9배의 안전 마진, 12.37ms의 빠른 검증 속도, 그리고 940:1 비율의 비대칭 스팸 방어 기능을 제공합니다.  
 Constant-time 512-bit dual-radix sponge hash for Bitcoin PQC (SLH-DSA-128s), featuring a 9x security margin, 12.37ms verification, and 940:1 asymmetric spam defense.  
 <br>
