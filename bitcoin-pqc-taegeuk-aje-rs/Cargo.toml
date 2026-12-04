@@ -5,7 +5,7 @@ edition = "2024"
 authors = ["<aijungeum.com><aijungeum@gmail.com>"]
 license = "MIT"
 repository = "https://github.com/aijungeum/bitcoin-pqc-taegeuk-aje"
-description = ""
+description = "Constant-time 512-bit dual-radix sponge hash for Bitcoin PQC (SLH-DSA-128s), featuring a 9x security margin, 12.37ms verification, and 940:1 asymmetric spam defense."
 
 [profile.release]
 opt-level = 3

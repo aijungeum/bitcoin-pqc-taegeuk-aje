@@ -81,7 +81,7 @@ Every four rounds, the temporal polarity variable 'rho in {+1, -1}' is inverted 
 
 This study integrates the computational properties of the Taegeuk Dual-Radix Sponge into an asymmetric defense architecture tailored to Bitcoin's three core post-quantum challenges: on-chain capacity limits, transaction spam resistance, and hardware wallet security.  
 
-
+```
 [Legitimate User / Cold Wallet]  
   └─▶ Single Signature Generation (11.64 s | Side-channel immunity via Constant-Time SWAR + volatile zeroization)  
         │  
@@ -94,7 +94,7 @@ This study integrates the computational properties of the Taegeuk Dual-Radix Spo
   ├─▶ Minimizes on-chain block footprint (7,856 B × N signatures → Single STARK proof)  
   ├─▶ Lightweight verification (12.37 ms / signature)  
   └─▶ Deters attacker spam (Blocks mempool flooding via 940:1 Sign-to-Verify cost asymmetry)  
-
+```
 
 
  1. L1 Block Overhead Reduction (ZK-STARK Aggregation): Instead of recording thousands of raw SLH-DSA-128s signatures (7,856 Bytes × N) directly onto the mainnet, an off-chain aggregator compresses them into a single ZK-STARK proof settled on L1. The zero-cost linear GF(2⁴) diffusion structure substantially reduces arithmetic circuit gate counts, lowering L1 settlement fees.  
