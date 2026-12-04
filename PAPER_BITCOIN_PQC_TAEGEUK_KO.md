@@ -2,7 +2,7 @@
 
 • 저자: KYG (aijungeum@gmail.com)  
 • 소속: AiJungEum Research (https://aijungeum.com)  
-• 저장소: https://github.com/aijungeum/bitcoin-pqc-taegeuk-sponge   
+• 저장소: https://github.com/aijungeum/bitcoin-pqc-taegeuk-aje
 • 작성일: 2026년 12월 4일  
 <br>
 

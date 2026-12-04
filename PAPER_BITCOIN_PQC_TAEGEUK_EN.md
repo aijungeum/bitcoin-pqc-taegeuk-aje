@@ -3,7 +3,7 @@ Asymmetric-Defense 512-Bit Constant-Time Sponge Hash (Taegeuk Dual-Radix Sponge)
 
 • Author: KYG (aijungeum@gmail.com)  
 • Affiliation: AiJungEum Research (https://aijungeum.com)  
-• Repository: https://github.com/aijungeum/bitcoin-pqc-taegeuk-sponge  
+• Repository: https://github.com/aijungeum/bitcoin-pqc-taegeuk-aje
 • Date: December 4, 2026  
 <br>
 

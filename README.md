@@ -3,7 +3,7 @@ Bitcoin Post-Quantum Cryptography (PQC) Transition Research
 
 cargo run --release  
      taegeuk-dual-radix-aje  
-     https://github.com/aijungeum/taegeuk-dual-radix-aje  
+     https://github.com/aijungeum/bitcoin-pqc-taegeuk-aje
 
 cargo bench --bench slh_dsa_bench  
      논문 5.2장  
