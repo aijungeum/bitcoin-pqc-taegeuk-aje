@@ -28,11 +28,11 @@
 ///     verify_with_pk
 ///
 /// cargo test --release test_zero_lattice_asymmetric_encryption -- --nocapture
-///     High-Speed Unidirectional Public-Key Encryption (Replaces RSA-OAEP / ECIES)
+///     Bidirectional Mutually Authenticated Secure Channel (Replaces mTLS / Authenticated ECIES)
 ///     양방향 상호 인증 보안 채널.  (zero_lattice_pke.rs - 39.85초)
 ///
 /// cargo test --release test_rsa_like_workflow -- --nocapture
-///     Bidirectional Mutually Authenticated Secure Channel & RSA-like Workflow (Replaces RSA / mTLS)
+///     High-Speed Unidirectional Public-Key Encryption & RSA-like Workflow (Replaces RSA-OAEP / ECIES)
 ///     초고속 단방향 공개키 암호화. (taegeuk_rsa_like.rs - 0.06초)
 ///
 /// cargo test --release -- --nocapture

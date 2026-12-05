@@ -109,10 +109,10 @@ cargo bench --bench slh_dsa_bench
 # 3. Post-Quantum Digital Signature & Tamper Detection (Replaces RSA-PSS / ECDSA)
 cargo test --release test_slh_dsa_tamper_detection -- --nocapture
 
-# 4. 양방향 상호 인증 보안 채널. High-Speed Unidirectional Public-Key Encryption (Replaces RSA-OAEP / ECIES)
+# 4. 양방향 상호 인증 보안 채널. Bidirectional Mutually Authenticated Secure Channel (Replaces mTLS / Authenticated ECIES)
 cargo test --release test_zero_lattice_asymmetric_encryption -- --nocapture
 
-# 5. 초고속 단방향 공개키 암호화. Bidirectional Mutually Authenticated Secure Channel & RSA-like Workflow (Replaces RSA / mTLS)
+# 5. 초고속 단방향 공개키 암호화. High-Speed Unidirectional Public-Key Encryption & RSA-like Workflow (Replaces RSA-OAEP / ECIES)
 cargo test --release test_rsa_like_workflow -- --nocapture
 
 # 6. ZK-STARK Arithmetization Gate Reduction Report (-36.4% vs SHA-256)
