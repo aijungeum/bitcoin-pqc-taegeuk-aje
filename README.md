@@ -6,8 +6,8 @@ Asymmetric-Defense 512-Bit Constant-Time Sponge Hash (Taegeuk Dual-Radix Sponge)
 • Repository: https://github.com/aijungeum/bitcoin-pqc-taegeuk-aje  
 • Date: December 4, 2026  
 
-비트코인 양자내성 암호(SLH-DSA-128s)를 위한 상수 시간 512비트 이중 진법 스펀지 해시로, 9배의 안전 마진, 12.37ms의 빠른 검증 속도, 그리고 940:1 비율의 비대칭 스팸 방어 기능을 제공합니다.  
-Constant-time 512-bit dual-radix sponge hash for Bitcoin PQC (SLH-DSA-128s), featuring a 9x security margin, 12.37ms verification, and 940:1 asymmetric spam defense.  
+비트코인 양자내성 암호(SLH-DSA-128s)를 위한 상수 시간 512비트 이중 진법 스펀지 해시로, 9배의 안전 마진, 11.70ms의 빠른 검증 속도, 그리고 1035:1 비율의 비대칭 스팸 방어 기능을 제공합니다.  
+Constant-time 512-bit dual-radix sponge hash for Bitcoin PQC (SLH-DSA-128s), featuring a 9x security margin, 11.70ms verification, and 1035:1 asymmetric spam defense.  
 <br>
 
 
@@ -21,14 +21,14 @@ Constant-time 512-bit dual-radix sponge hash for Bitcoin PQC (SLH-DSA-128s), fea
 
 ---  
 
-## 2. 생성-검증 비대칭 비용 구조 (940:1)  
+## 2. 생성-검증 비대칭 비용 구조 (1035:1)  
 본 아키텍처는 서명 생성과 검증 사이에 의도적인 비대칭 연산 비용을 설계하여 사용자 편의성과 네트워크 방어력을 동시에 달성합니다.  
 
 | 구분 | 소요 시간 | 실무 및 보안적 의미 |  
 | :--- | :---: | :--- |  
-| 서명 생성 (Sign) | 11.64 s (약 11초) | 비트코인 블록 생성 주기(10분) 대비 2% 미만으로 일반 개인 사용자 체감 영향 없음 |  
-| 서명 검증 (Verify) | 12.37 ms (0.012초) | 전 세계 풀노드 및 지갑에서 즉각적인 블록·트랜잭션 검증 가능 |  
-| 비대칭 방어 비율 | 940 : 1 | 공격자가 1만 건의 유효 스팸 트랜잭션 생성 시 단일 코어 기준 약 32시간 소요 |  
+| 서명 생성 (Sign) | 12.11 s (약 11초) | 비트코인 블록 생성 주기(10분) 대비 2% 미만으로 일반 개인 사용자 체감 영향 없음 |  
+| 서명 검증 (Verify) | 11.70 ms (0.012초) | 전 세계 풀노드 및 지갑에서 즉각적인 블록·트랜잭션 검증 가능 |  
+| 비대칭 방어 비율 | 1035 : 1 | 공격자가 1만 건의 유효 스팸 트랜잭션 생성 시 단일 코어 기준 약 32시간 소요 |  
 
 ---
 
@@ -45,9 +45,9 @@ Constant-time 512-bit dual-radix sponge hash for Bitcoin PQC (SLH-DSA-128s), fea
 
 
 ### ③ AI 에이전트의 대량 스팸 및 레이스 공격(Race Attack) 억제  
-* "전쟁에서 승리하려면 유리한 고지에 먼저 서야 한다"는 비대칭 전략에 따라, 방어자(풀노드)가 공격자(AI 에이전트)보다 940배 유리한 연산 위치를 점합니다.  
+* "전쟁에서 승리하려면 유리한 고지에 먼저 서야 한다"는 비대칭 전략에 따라, 방어자(풀노드)가 공격자(AI 에이전트)보다 1035배 유리한 연산 위치를 점합니다.  
 
-* AI 봇이 사용자의 출금 트랜잭션을 감지하고 0.001초 만에 수수료를 높인 탈취 트랜잭션을 위조하거나 네트워크 마비용 스팸(1만 건)을 살포하려 해도 약 32시간의 순수 연산 비용이 강제되는 반면, 풀노드는 이를 단 12.37 ms 만에 검증·폐기할 수 있습니다.  
+* AI 봇이 사용자의 출금 트랜잭션을 감지하고 0.001초 만에 수수료를 높인 탈취 트랜잭션을 위조하거나 네트워크 마비용 스팸(1만 건)을 살포하려 해도 약 32시간의 순수 연산 비용이 강제되는 반면, 풀노드는 이를 단 11.70 ms 만에 검증·폐기할 수 있습니다.  
 
 
 
@@ -58,15 +58,15 @@ Constant-time 512-bit dual-radix sponge hash for Bitcoin PQC (SLH-DSA-128s), fea
 * Establishing a Post-Quantum Foundation: The Taegeuk Dual-Radix Sponge Hash is a symmetric cryptographic hash function featuring a 512-bit state space. Unlike elliptic curve cryptography (ECDSA/Schnorr), which is vulnerable to Shor's algorithm, it inherently guarantees post-quantum security against quantum adversaries.  
 * Digital Signature Implementation: Since a symmetric hash function alone cannot provide public-key-based third-party verification, the proposed primitive is integrated as the internal hash engine of SLH-DSA-128s (FIPS 205)—the NIST standard stateless hash-based signature scheme—enabling complete Bitcoin transaction signing and verification.  
 
-### 2. Intentional Asymmetric Cost Ratio (940:1)  
-* User Signing (~11.64 s): Negligible impact on individual users given Bitcoin’s 10-minute (600 s) block interval (< 2% of confirmation time).  
-* Node Verification (~12.37 ms): Fast enough for lightweight validation across global Bitcoin full nodes.  
+### 2. Intentional Asymmetric Cost Ratio (1035:1)  
+* User Signing (~12.11 s): Negligible impact on individual users given Bitcoin’s 10-minute (600 s) block interval (< 2% of confirmation time).  
+* Node Verification (~11.70 ms): Fast enough for lightweight validation across global Bitcoin full nodes.  
 * Anti-Spam Deterrence:** Generating 10,000 valid spam transactions forces an attacker to expend ~32 hours** of single-core compute time.  
 
 ### 3. Defense Against AI-Driven Attacks  
 1. 48× Compute Amplification Against Brute-Force & Quantum Search: High computational density (48× vs. standard hashes) directly multiplies the GPU/ASIC energy and cloud costs required for AI-driven key searches or Grover's algorithm.  
 2. Zero-Leakage Defense Against AI Side-Channel Learning: Eliminating all secret-dependent memory lookups and branches via constant-time SWAR ensures uniform CPU clock and power traces, preventing deep-learning models (DPA/CPA) from extracting key features. Immediate `write_volatile` memory zeroization further blocks cold-boot forensic recovery.  
-3. Asymmetric Advantage Against AI Race & Flooding Attacks: Defenders hold a `940:1 computational advantage`, neutralizing automated AI mempool flooding and fee-sniping race attacks before they can propagate.  
+3. Asymmetric Advantage Against AI Race & Flooding Attacks: Defenders hold a `1035:1 computational advantage`, neutralizing automated AI mempool flooding and fee-sniping race attacks before they can propagate.  
 <br><br> 
 
 
@@ -78,11 +78,11 @@ cargo run --release
 cargo bench --bench slh_dsa_bench  
      논문 5.2장  
      NIST 양자내성 전자서명 표준인 SLH-DSA-128s (FIPS 205)의 내부 해시 엔진을 교체해가며 실제 서명 생성(Sign) 및 검증(Verify) 소요 시간을 정밀 측정.  
-     서명 생성(11.64 s) 대 검증(12.37 ms)의 940:1 비대칭 스팸 방어 구조와 풀노드 검증 실용성을 실측 데이터로 입증.   
+     서명 생성(12.11 s) 대 검증(11.70 ms)의 1035:1 비대칭 스팸 방어 구조와 풀노드 검증 실용성을 실측 데이터로 입증.   
 
      Section 5.2 of the Paper  
      Precisely measures actual signature generation (Sign) and verification (Verify) latencies by swapping the underlying hash engine of the NIST post-quantum digital signature standard SLH-DSA-128s (FIPS 205).  
-     Empirically demonstrates the 940:1 asymmetric spam-deterrence profile (11.64 s Sign vs. 12.37 ms Verify) and practical full-node verification performance.  
+     Empirically demonstrates the 1035:1 asymmetric spam-deterrence profile (12.11 s Sign vs. 11.70 ms Verify) and practical full-node verification performance.  
 <br>
 
 cargo test test_zk_arithmetization_report -- --nocapture  

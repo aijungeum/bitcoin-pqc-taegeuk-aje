@@ -10,7 +10,7 @@ Asymmetric-Defense 512-Bit Constant-Time Sponge Hash (Taegeuk Dual-Radix Sponge)
 Abstract  
 
 This paper proposes Taegeuk Dual-Radix Sponge, a cryptographic hash primitive designed to resolve the key bottlenecks of transitioning the Bitcoin network to Post-Quantum Cryptography (PQC) against quantum threats from Shor’s and Grover’s algorithms: on-chain block space bloat, full-node verification load, mass transaction spamming, and hardware wallet side-channel attacks.  
-Grounded in the 2.25 (9/4) floor-bound dynamics where a 16⁴ spatial phase axis reaches equilibrium with a 3³ (Base-27) balanced ternary ({-1, 0, +1}) temporal restoring axis, the primitive is engineered using a GF(2⁴) circulant MDS matrix (circ(1, 2, 4, 9), Branch Number = 5) over the irreducible polynomial x⁴ + x + 1 and branchless 64-bit SWAR operations. Integrating this sponge into the NIST post-quantum digital signature standard SLH-DSA-128s (FIPS 205) and evaluating it via empirical benchmarks (Criterion 0.8.2) and ZK-STARK arithmetization analysis demonstrates that it preserves the 7,856-byte signature size while achieving a 940:1 asymmetric defense profile (11.64 s signing vs. 12.37 ms verification). Furthermore, under zero-knowledge signature aggregation (ZK-STARK Aggregation), it reduces non-linear arithmetic gates by 36.4% compared to SHA-256 and 62.7% compared to SHA3-256.  
+Grounded in the 2.25 (9/4) floor-bound dynamics where a 16⁴ spatial phase axis reaches equilibrium with a 3³ (Base-27) balanced ternary ({-1, 0, +1}) temporal restoring axis, the primitive is engineered using a GF(2⁴) circulant MDS matrix (circ(1, 2, 4, 9), Branch Number = 5) over the irreducible polynomial x⁴ + x + 1 and branchless 64-bit SWAR operations. Integrating this sponge into the NIST post-quantum digital signature standard SLH-DSA-128s (FIPS 205) and evaluating it via empirical benchmarks (Criterion 0.8.2) and ZK-STARK arithmetization analysis demonstrates that it preserves the 7,856-byte signature size while achieving a 1035:1 asymmetric defense profile (12.11 s signing vs. 11.70 ms verification). Furthermore, under zero-knowledge signature aggregation (ZK-STARK Aggregation), it reduces non-linear arithmetic gates by 36.4% compared to SHA-256 and 62.7% compared to SHA3-256.  
 <br>
 
 
@@ -83,7 +83,7 @@ This study integrates the computational properties of the Taegeuk Dual-Radix Spo
 
 ```
 [Legitimate User / Cold Wallet]  
-  └─▶ Single Signature Generation (11.64 s | Side-channel immunity via Constant-Time SWAR + volatile zeroization)  
+  └─▶ Single Signature Generation (12.11 s | Side-channel immunity via Constant-Time SWAR + volatile zeroization)  
         │  
         ▼ (Aggregation of thousands of transactions)  
 [ZK-STARK Proof Aggregator (Off-chain / L2 Prover)]  
@@ -92,14 +92,14 @@ This study integrates the computational properties of the Taegeuk Dual-Radix Spo
         ▼  
 [Bitcoin L1 Full Node (Mainnet)]  
   ├─▶ Minimizes on-chain block footprint (7,856 B × N signatures → Single STARK proof)  
-  ├─▶ Lightweight verification (12.37 ms / signature)  
-  └─▶ Deters attacker spam (Blocks mempool flooding via 940:1 Sign-to-Verify cost asymmetry)  
+  ├─▶ Lightweight verification (11.70 ms / signature)  
+  └─▶ Deters attacker spam (Blocks mempool flooding via 1035:1 Sign-to-Verify cost asymmetry)  
 ```
 
 
  1. L1 Block Overhead Reduction (ZK-STARK Aggregation): Instead of recording thousands of raw SLH-DSA-128s signatures (7,856 Bytes × N) directly onto the mainnet, an off-chain aggregator compresses them into a single ZK-STARK proof settled on L1. The zero-cost linear GF(2⁴) diffusion structure substantially reduces arithmetic circuit gate counts, lowering L1 settlement fees.  
 
-2. Mempool Spam Deterrence (940:1 Sign-to-Verify Asymmetry): Signature generation (11.64 s) is approximately 940 times more computationally intensive than signature verification (12.37 ms). While negligible for occasional transfers by legitimate users, an attacker attempting to flood the mempool with 10,000 valid post-quantum spam transactions must expend over 32 hours of pure single-core compute time.  
+2. Mempool Spam Deterrence (1035:1 Sign-to-Verify Asymmetry): Signature generation (12.11 s) is approximately 1035 times more computationally intensive than signature verification (11.70 ms). While negligible for occasional transfers by legitimate users, an attacker attempting to flood the mempool with 10,000 valid post-quantum spam transactions must expend over 32 hours of pure single-core compute time.  
 
 3. Active Security Margin: A 48× computational density relative to standard hashes (based on verification latency) acts as a physical barrier that directly multiplies the time and energy cost of Grover quantum search and large-scale GPU/ASIC brute-force attacks by 48-fold.  
 <br>
@@ -123,13 +123,13 @@ We implemented the standard Rust digest traits (Update, ExtendableOutput, and Xo
 | :--- | :---: | :---: | :---: | :--- |  
 | SHA-256 (Pure Software Mode) | 394.77 ms | 422.19 µs | 7,856 B | Merkle–Damgard (256-bit internal state) |  
 | SHA3-256 (Standard Keccak Sponge) | 239.49 ms | 258.14 µs | 7,856 B | 1600-bit sponge construction, native XOF |  
-| Taegeuk Dual-Radix Sponge | 11.64 s | 12.37 ms | 7,856 B | 512-bit dual-radix, constant-time (CT) SWAR |  
+| Taegeuk Dual-Radix Sponge | 12.11 s | 11.70 ms | 7,856 B | 512-bit dual-radix, constant-time (CT) SWAR |  
 
 * Zero On-Chain Space Overhead (0%): The signature size remains identical to existing standards at 7,856 bytes, preserving Bitcoin block space efficiency without any degradation.  
 
-* Practical Node Verification Latency (12.37 ms): Signature verification takes only 12.37 ms in a single-threaded, pure software environment, demonstrating immediate viability for Bitcoin full nodes and wallet validation. Notably, this latency already accounts for side-channel resistance overhead derived from constant-time SWAR operations (eliminating memory lookups and conditional branches) and 18-round dual-GF(2^4) MDS diffusion.  
+* Practical Node Verification Latency (11.70 ms): Signature verification takes only 11.70 ms in a single-threaded, pure software environment, demonstrating immediate viability for Bitcoin full nodes and wallet validation. Notably, this latency already accounts for side-channel resistance overhead derived from constant-time SWAR operations (eliminating memory lookups and conditional branches) and 18-round dual-GF(2^4) MDS diffusion.  
 
-* Benchmark Architecture and Asymmetric Defense Rationale: Generating a single NIST SLH-DSA-128s signature requires approximately 2.2 million internal hash invocations to construct the FORS trees and the 7-layer hypertree (WOTS+), resulting in a signing time of 11.64 s using the Taegeuk Sponge (totaling approximately 116 s for Criterion's 10-sample statistical confidence interval). This establishes an intentional asymmetric cost ratio (940:1) that deters attackers from flooding the mempool with spam, while global full-node verification completes in just 12.37 ms.  
+* Benchmark Architecture and Asymmetric Defense Rationale: Generating a single NIST SLH-DSA-128s signature requires approximately 2.2 million internal hash invocations to construct the FORS trees and the 7-layer hypertree (WOTS+), resulting in a signing time of 12.11 s using the Taegeuk Sponge (totaling approximately 116 s for Criterion's 10-sample statistical confidence interval). This establishes an intentional asymmetric cost ratio (1035:1) that deters attackers from flooding the mempool with spam, while global full-node verification completes in just 11.70 ms.  
 
 
 

@@ -18,6 +18,10 @@
 ///     Mathematically computes and verifies the multiplicative gate count and Algebraic Degree required when arithmetizing the Taegeuk Sponge into a ZK-STARK (Zero-Knowledge Proof) circuit.
 ///     Demonstrates substantially lower circuit costs compared to legacy standard hashes during ZK-STARK signature aggregation to compress on-chain signature footprints.
 ///
+/// cargo test --release test_slh_dsa_tamper_detection -- --nocapture
+///     keygen
+///     sign_with_pk
+///     verify_with_pk
 mod cipher;
 
 use bitcoin_pqc_taegeuk_aje::{AiJungEumCodec, TaegeukDualRadixSponge, ct_eq_bytes};
