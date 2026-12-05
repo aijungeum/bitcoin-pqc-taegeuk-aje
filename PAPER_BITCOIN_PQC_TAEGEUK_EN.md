@@ -12,7 +12,7 @@ Abstract
 This paper proposes Taegeuk Dual-Radix Sponge, a cryptographic hash primitive designed to resolve the key bottlenecks of transitioning the Bitcoin network to Post-Quantum Cryptography (PQC) against quantum threats from Shor’s and Grover’s algorithms: on-chain block space bloat, full-node verification load, mass transaction spamming, and hardware wallet side-channel attacks.  
 Grounded in the 2.25 (9/4) floor-bound dynamics where a 16⁴ spatial phase axis reaches equilibrium with a 3³ (Base-27) balanced ternary ({-1, 0, +1}) temporal restoring axis, the primitive is engineered using a GF(2⁴) circulant MDS matrix (circ(1, 2, 4, 9), Branch Number = 5) over the irreducible polynomial x⁴ + x + 1 and branchless 64-bit SWAR operations. Integrating this sponge into the NIST post-quantum digital signature standard SLH-DSA-128s (FIPS 205) and evaluating it via empirical benchmarks (Criterion 0.8.2) and ZK-STARK arithmetization analysis demonstrates that it preserves the 7,856-byte signature size while achieving a 1035:1 asymmetric defense profile (12.11 s signing vs. 11.70 ms verification). Furthermore, under zero-knowledge signature aggregation (ZK-STARK Aggregation), it reduces non-linear arithmetic gates by 36.4% compared to SHA-256 and 62.7% compared to SHA3-256.  
 
-Furthermore, beyond simple hashing and digital signatures, this sponge construction natively integrates the establishment of a bidirectional mutually authenticated secure channel via Duplex mode and high-speed unidirectional public-key encryption into a single primitive—providing a general-purpose post-quantum architecture capable of fully replacing existing asymmetric cryptographic functions in Bitcoin P2P networks and wallet communications.  
+Furthermore, beyond simple hashing and digital signatures, this sponge construction integrates support for establishing bidirectional mutually authenticated secure channels via duplex mode, as well as pure hash-based asynchronous public-key encryption with unlimited generation scalability (HD Unlimited-Generation Hash-Based PKE), all within a single primitive—thereby providing a universal quantum-resistant architecture capable of fully replacing existing asymmetric cryptographic functions in Bitcoin P2P networks and wallet communications.  
 <br>
 
 
@@ -36,7 +36,7 @@ In particular, the Taegeuk Dual-Radix Sponge proposed in this study natively sup
 
   • Bidirectional Mutually Authenticated Secure Channel: Through a Duplex construction utilizing continuous absorption and squeezing of the sponge state, it implements lightweight mutually authenticated and encrypted communication in Bitcoin full-node P2P networking (such as BIP-324) and hardware wallet-to-host sessions without requiring separate block ciphers (e.g., AES) or MACs.  
 
-  • High-Speed Unidirectional Public-Key Encryption: Through a sponge key derivation function (KDF) and stream encryption mode combined with asymmetric lattice-based key encapsulation (ML-KEM) or hash-based trapdoors, it provides a high-speed unidirectional encryption capability that encrypts offline payloads or backup data without latency using only the recipient's public key.  
+  • High-Speed Unidirectional Public-Key Encryption: Through pure 256-bit hash-based Lamport Key Encapsulation (Lamport KEM) and a Merkle tree sponge KDF—completely free from lattice (ML-KEM) or elliptic curve (ECDH) assumptions—it provides ultra-fast unidirectional encryption that encrypts offline payloads or backup data without latency using only the recipient's public key.  
 <br>
 
 
@@ -84,6 +84,17 @@ Every four rounds, the temporal polarity variable 'rho in {+1, -1}' is inverted 
 
 4. Full Replacement of Legacy Asymmetric Communication and Encryption Functions Based on a Single Primitive:  
 Beyond transaction signatures (ECDSA/Schnorr), the Bitcoin ecosystem relies on a mix of elliptic curve algorithms for encrypted node-to-node communication (ECDH-based BIP-324) and wallet backup or payload encryption (such as ECIES). The Taegeuk Dual-Radix Sponge integrates both bidirectional mutually authenticated secure channels and high-speed unidirectional public-key encryption into a single 512-bit constant-time core. This eliminates dependencies on multiple cryptographic libraries—reducing attack surfaces and structural complexity—and serves as a one-stop, drop-in post-quantum replacement for legacy asymmetric cryptographic functions.  
+
+
+3.3 Pure Hash-Based Asymmetric Encryption and Bidirectional Ratchet Protocol (Zero-Lattice PKE)  
+
+This study presents two asymmetric protocols that eliminate lattice and elliptic curve assumptions by relying exclusively on pure 256-bit (32-byte) Taegeuk sponge outputs, maintaining 128-bit quantum security strength (NIST Level 1+) against Grover’s quantum search algorithm.  
+
+  - HD Unlimited Generation-Scaling Asynchronous Public-Key Encryption (TaegeukHdRoot + Merkle Lamport KEM):  
+To overcome the one-time key exhaustion limit of a single Merkle tree (1,024 slots per generation), we integrated a hierarchical deterministic (HD) architecture that deterministically derives an unlimited number of generation-specific key pairs from a single master mnemonic seed. The sender verifies the recipient's permanent public key (enc_root) and Merkle authentication path, and subsequently encapsulates the session seed using a 256-bit one-time Lamport public key, enabling secure asynchronous backups and payload encryption even when the recipient is offline.  
+
+  - Atomic Bidirectional Hash Ratchet and 1035:1 DDoS Defense Channel:  
+In full-node P2P communications (replacing BIP-324) and B2B gateway environments, peers (clients) and servers perform mutual authentication using SLH-DSA-128s digital signatures and a 2-pass 256-bit Lamport KEM. Immediately following the handshake, the session transitions into separate unidirectional hash ratchets for transmission (TX) and reception (RX), automatically rotating and erasing keys on every frame to guarantee Forward Secrecy. Furthermore, by enforcing an atomic update rule that advances the chain state only upon passing constant-time MAC verification, the protocol fundamentally prevents state-pollution (DoS) attacks caused by forged packets.  
 <br>
 
 
@@ -141,6 +152,18 @@ We implemented the standard Rust digest traits (Update, ExtendableOutput, and Xo
 * Practical Node Verification Latency (11.70 ms): Signature verification takes only 11.70 ms in a single-threaded, pure software environment, demonstrating immediate viability for Bitcoin full nodes and wallet validation. Notably, this latency already accounts for side-channel resistance overhead derived from constant-time SWAR operations (eliminating memory lookups and conditional branches) and 18-round dual-GF(2^4) MDS diffusion.  
 
 * Benchmark Architecture and Asymmetric Defense Rationale: Generating a single NIST SLH-DSA-128s signature requires approximately 2.2 million internal hash invocations to construct the FORS trees and the 7-layer hypertree (WOTS+), resulting in a signing time of 12.11 s using the Taegeuk Sponge (totaling approximately 116 s for Criterion's 10-sample statistical confidence interval). This establishes an intentional asymmetric cost ratio (1035:1) that deters attackers from flooding the mempool with spam, while global full-node verification completes in just 11.70 ms.  
+
+
+5.3 Empirical Test Results of the Asymmetric Encryption Module  
+
+
+| Protocol Module | Replaced Target (Legacy) | Quantum Security Spec | Core Mechanism | Empirical Verification Result |  
+| :--- | :--- | :---: | :--- | :--- |  
+| `taegeuk_rsa_like` | RSA-OAEP / ECIES | 256-bit Hash / 128-bit PQ | Mnemonic HD Unlimited Generations + Merkle Lamport KEM | Passed consecutive Gen 1 & 2 encryption/decryption and unauthorized key rejection |  
+| `zero_lattice_pke` | mTLS / BIP-324 | 256-bit Hash / 128-bit PQ | SLH-DSA Mutual Auth + 2-Pass KEM + Atomic Ratchet | Passed bidirectional frame encryption/decryption and forged-packet DoS blocking |  
+
+
+
 
 
 

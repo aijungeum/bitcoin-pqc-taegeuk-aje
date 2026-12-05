@@ -32,9 +32,9 @@
 ///     양방향 상호 인증 보안 채널.  (zero_lattice_pke.rs - 39.85초)
 ///
 /// cargo test --release test_rsa_like_workflow -- --nocapture
-///     High-Speed Unidirectional Public-Key Encryption & RSA-like Workflow (Replaces RSA-OAEP / ECIES)
-///     초고속 단방향 공개키 암호화. (taegeuk_rsa_like.rs - 0.06초)
-///
+///     HD Unlimited-Generation Unidirectional PKE & Lamport KEM (Replaces RSA-OAEP / ECIES)
+///     니모닉 기반 무제한 세대(HD) 확장 단방향 공개키 암호화. (taegeuk_rsa_like.rs - 12.21초)
+
 /// cargo test --release -- --nocapture
 ///     all test
 mod cipher;
