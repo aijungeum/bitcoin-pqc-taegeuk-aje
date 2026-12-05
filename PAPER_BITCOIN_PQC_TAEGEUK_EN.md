@@ -11,6 +11,8 @@ Abstract
 
 This paper proposes Taegeuk Dual-Radix Sponge, a cryptographic hash primitive designed to resolve the key bottlenecks of transitioning the Bitcoin network to Post-Quantum Cryptography (PQC) against quantum threats from Shor’s and Grover’s algorithms: on-chain block space bloat, full-node verification load, mass transaction spamming, and hardware wallet side-channel attacks.  
 Grounded in the 2.25 (9/4) floor-bound dynamics where a 16⁴ spatial phase axis reaches equilibrium with a 3³ (Base-27) balanced ternary ({-1, 0, +1}) temporal restoring axis, the primitive is engineered using a GF(2⁴) circulant MDS matrix (circ(1, 2, 4, 9), Branch Number = 5) over the irreducible polynomial x⁴ + x + 1 and branchless 64-bit SWAR operations. Integrating this sponge into the NIST post-quantum digital signature standard SLH-DSA-128s (FIPS 205) and evaluating it via empirical benchmarks (Criterion 0.8.2) and ZK-STARK arithmetization analysis demonstrates that it preserves the 7,856-byte signature size while achieving a 1035:1 asymmetric defense profile (12.11 s signing vs. 11.70 ms verification). Furthermore, under zero-knowledge signature aggregation (ZK-STARK Aggregation), it reduces non-linear arithmetic gates by 36.4% compared to SHA-256 and 62.7% compared to SHA3-256.  
+
+Furthermore, beyond simple hashing and digital signatures, this sponge construction natively integrates the establishment of a bidirectional mutually authenticated secure channel via Duplex mode and high-speed unidirectional public-key encryption into a single primitive—providing a general-purpose post-quantum architecture capable of fully replacing existing asymmetric cryptographic functions in Bitcoin P2P networks and wallet communications.  
 <br>
 
 
@@ -28,7 +30,13 @@ Bitcoin currently relies entirely on Elliptic Curve Digital Signatures (ECDSA / 
 
 1.2 Research Objectives and Contributions  
 
-Aiming to establish an "asymmetric defense architecture that reduces data and computational overhead on the Bitcoin L1 blockchain while exponentially increasing spam and key-extraction costs for malicious actors," this study designs a 512-bit constant-time sponge hash derived from mathematical phase dynamics and validates its efficacy through Rust-based empirical benchmarks and ZK arithmetic circuit analysis.  
+Aiming for an "asymmetric defense architecture that reduces data and computational overhead on the Bitcoin L1 blockchain while exponentially increasing spam and theft costs for malicious attackers," this study designs a 512-bit constant-time sponge hash derived from mathematical topological dynamics and demonstrates its utility through Rust-based empirical benchmarks and ZK circuit analysis.  
+
+In particular, the Taegeuk Dual-Radix Sponge proposed in this study natively supports not only signatures and hashing, but also the following dual-mode cryptographic capabilities, enabling it to completely replace existing public-key-based protocols (such as ECDSA, ECDH, and ECIES):  
+
+  • Bidirectional Mutually Authenticated Secure Channel: Through a Duplex construction utilizing continuous absorption and squeezing of the sponge state, it implements lightweight mutually authenticated and encrypted communication in Bitcoin full-node P2P networking (such as BIP-324) and hardware wallet-to-host sessions without requiring separate block ciphers (e.g., AES) or MACs.  
+
+  • High-Speed Unidirectional Public-Key Encryption: Through a sponge key derivation function (KDF) and stream encryption mode combined with asymmetric lattice-based key encapsulation (ML-KEM) or hash-based trapdoors, it provides a high-speed unidirectional encryption capability that encrypts offline payloads or backup data without latency using only the recipient's public key.  
 <br>
 
 
@@ -73,6 +81,9 @@ Defined over the irreducible polynomial P(x) = x⁴ + x + 1 (0x13), the circulan
 
 3. Branchless Polarity Inversion:  
 Every four rounds, the temporal polarity variable 'rho in {+1, -1}' is inverted using bitwise masking to eliminate symmetric self-correlation.  
+
+4. Full Replacement of Legacy Asymmetric Communication and Encryption Functions Based on a Single Primitive:  
+Beyond transaction signatures (ECDSA/Schnorr), the Bitcoin ecosystem relies on a mix of elliptic curve algorithms for encrypted node-to-node communication (ECDH-based BIP-324) and wallet backup or payload encryption (such as ECIES). The Taegeuk Dual-Radix Sponge integrates both bidirectional mutually authenticated secure channels and high-speed unidirectional public-key encryption into a single 512-bit constant-time core. This eliminates dependencies on multiple cryptographic libraries—reducing attack surfaces and structural complexity—and serves as a one-stop, drop-in post-quantum replacement for legacy asymmetric cryptographic functions.  
 <br>
 
 

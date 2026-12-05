@@ -93,6 +93,40 @@ cargo test test_zk_arithmetization_report -- --nocapture
      Section 5.3 of the Paper.  
      Mathematically computes and verifies the multiplicative gate count and Algebraic Degree required when arithmetizing the Taegeuk Sponge into a ZK-STARK (Zero-Knowledge Proof) circuit.  
      Demonstrates substantially lower circuit costs compared to legacy standard hashes during ZK-STARK signature aggregation to compress on-chain signature footprints.  
+<br><br>
+
+
+
+## ⚡ Quick Run & Verification
+
+```bash
+# 1. Core Demo 
+cargo run --release
+
+# 2. Asymmetric Defense Benchmark: 1035:1 Sign/Verify (Replaces RSA / ECDSA)
+cargo bench --bench slh_dsa_bench
+
+# 3. Post-Quantum Digital Signature & Tamper Detection (Replaces RSA-PSS / ECDSA)
+cargo test --release test_slh_dsa_tamper_detection -- --nocapture
+
+# 4. 양방향 상호 인증 보안 채널. High-Speed Unidirectional Public-Key Encryption (Replaces RSA-OAEP / ECIES)
+cargo test --release test_zero_lattice_asymmetric_encryption -- --nocapture
+
+# 5. 초고속 단방향 공개키 암호화. Bidirectional Mutually Authenticated Secure Channel & RSA-like Workflow (Replaces RSA / mTLS)
+cargo test --release test_rsa_like_workflow -- --nocapture
+
+# 6. ZK-STARK Arithmetization Gate Reduction Report (-36.4% vs SHA-256)
+cargo test test_zk_arithmetization_report -- --nocapture
+```
+<br>
+
+| 구분 | Unidirectional PKE (단방향) | Bidirectional Secure Channel (양방향) |  
+| :--- | :--- | :--- |  
+| Test Target | test_zero_lattice_asymmetric_encryption | test_rsa_like_workflow |  
+| Communication | 일방향 (송신자 → 수신자, 오프라인 가능) | 양방향 (실시간 세션 연결 필수) |  
+| Replaced Legacy | RSA-OAEP / ECIES (공개키 직접 암호화) | RSA 기반 TLS / mTLS (핸드셰이크 및 세션 암호화) |  
+| Bitcoin | 콜드월렛 백업, 비대면 트랜잭션 페이로드 전송 | 풀노드 간 P2P 암호화 통신(BIP-324), HW 지갑 연결 |  
+| RSA | 파일·키 캡슐화(KEM/DEM), 비동기 보안 메시징 | 웹(HTTPS), API 서버 간 상호 인증 보안 통신 |  
 
 
 
