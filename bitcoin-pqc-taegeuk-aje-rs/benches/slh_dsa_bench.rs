@@ -87,25 +87,50 @@ fn bench_slh_dsa_comparison(c: &mut Criterion) {
     let msg = b"Bitcoin Post-Quantum Transaction Payload (BIP-PQC Draft 2026)";
 
     println!("\n=========================================================================");
-    println!(" [준비] SLH-DSA-128s (FIPS 205) 기준 서명 벡터 생성 중...");
-    println!(" [Setup] Generating baseline signature vectors for SLH-DSA-128s (FIPS 205)...");
+    println!(" [준비] SLH-DSA-128s (FIPS 205) 실제 키쌍(pk_root) 및 기준 서명 생성 중...");
+    println!(" [Setup] Generating SLH-DSA-128s keypairs (pk_root) & baseline signatures...");
     println!("=========================================================================");
 
-    let sig_sha2 = GenericSlhDsa128s::<SoftSha256Xof>::sign_workload(&sk_seed, &pk_seed, msg);
-    let sig_sha3 = GenericSlhDsa128s::<Sha3_256Xof>::sign_workload(&sk_seed, &pk_seed, msg);
+    // 1. 각 해시 엔진별 실제 공개키(pk_seed + pk_root) 도출
+    let pk_sha2 = GenericSlhDsa128s::<SoftSha256Xof>::keygen(&sk_seed, &pk_seed);
+    let pk_sha3 = GenericSlhDsa128s::<Sha3_256Xof>::keygen(&sk_seed, &pk_seed);
+    let pk_taegeuk = {
+        let spinner = ProgressSpinner::start("Taegeuk Keygen (pk_root)", 0);
+        let pk = GenericSlhDsa128s::<TaegeukSponge>::keygen(&sk_seed, &pk_seed);
+        spinner.tick();
+        pk
+    };
 
+    // 2. 기준 서명 벡터 생성
+    let sig_sha2 = GenericSlhDsa128s::<SoftSha256Xof>::sign_with_pk(&sk_seed, &pk_sha2, msg);
+    let sig_sha3 = GenericSlhDsa128s::<Sha3_256Xof>::sign_with_pk(&sk_seed, &pk_sha3, msg);
     let sig_taegeuk = {
         let spinner = ProgressSpinner::start("Taegeuk Baseline Sign", 0);
-        let s = GenericSlhDsa128s::<TaegeukSponge>::sign_workload(&sk_seed, &pk_seed, msg);
+        let s = GenericSlhDsa128s::<TaegeukSponge>::sign_with_pk(&sk_seed, &pk_taegeuk, msg);
         spinner.tick();
         s
     };
 
+    // 3. 서명 크기 및 실제 암호학적 검증(위변조 무결성) 사전 확인
     assert_eq!(sig_sha2.len(), SIG_BYTES);
     assert_eq!(sig_sha3.len(), SIG_BYTES);
     assert_eq!(sig_taegeuk.len(), SIG_BYTES);
+
+    assert!(
+        GenericSlhDsa128s::<SoftSha256Xof>::verify_with_pk(&pk_sha2, msg, &sig_sha2),
+        "SHA-256 기준 서명 검증 실패"
+    );
+    assert!(
+        GenericSlhDsa128s::<Sha3_256Xof>::verify_with_pk(&pk_sha3, msg, &sig_sha3),
+        "SHA3-256 기준 서명 검증 실패"
+    );
+    assert!(
+        GenericSlhDsa128s::<TaegeukSponge>::verify_with_pk(&pk_taegeuk, msg, &sig_taegeuk),
+        "Taegeuk 기준 서명 검증 실패"
+    );
+
     println!(
-        "  ✓ 모든 기준 서명 크기 검증 완료(All baseline signature sizes verified) ({SIG_BYTES} Bytes)\n"
+        "  ✓ 모든 기준 서명 크기({SIG_BYTES} Bytes) 및 암호학적 검증 통과 완료(All signatures verified)\n"
     );
 
     let mut group = c.benchmark_group("SLH-DSA-128s (NIST FIPS 205)");
@@ -115,9 +140,9 @@ fn bench_slh_dsa_comparison(c: &mut Criterion) {
 
     group.bench_function("1. Sign - SHA-256 (Pure Software)", |b| {
         b.iter(|| {
-            GenericSlhDsa128s::<SoftSha256Xof>::sign_workload(
+            GenericSlhDsa128s::<SoftSha256Xof>::sign_with_pk(
                 black_box(&sk_seed),
-                black_box(&pk_seed),
+                black_box(&pk_sha2),
                 black_box(msg),
             )
         })
@@ -125,9 +150,9 @@ fn bench_slh_dsa_comparison(c: &mut Criterion) {
 
     group.bench_function("2. Sign - SHA3-256 (Keccak Standard)", |b| {
         b.iter(|| {
-            GenericSlhDsa128s::<Sha3_256Xof>::sign_workload(
+            GenericSlhDsa128s::<Sha3_256Xof>::sign_with_pk(
                 black_box(&sk_seed),
-                black_box(&pk_seed),
+                black_box(&pk_sha3),
                 black_box(msg),
             )
         })
@@ -139,15 +164,14 @@ fn bench_slh_dsa_comparison(c: &mut Criterion) {
         \n3. Sign - Taegeuk' executes 11 full SLH-DSA-128s signatures—~2.2M hash calls each to compute Criterion statistical confidence intervals, taking ~116s total.\n"
     );
 
-    // 3번 태극 Sign은 약 116초 소요되므로 목표 측정 시간을 120초로 설정하여 Warning 제거
-    group.measurement_time(Duration::from_secs(120));
+    group.measurement_time(Duration::from_secs(125));
     {
         let spinner = ProgressSpinner::start("3. Sign - Taegeuk Dual-Radix Sponge", 300);
         group.bench_function("3. Sign - Taegeuk Dual-Radix Sponge", |b| {
             b.iter(|| {
-                let res = GenericSlhDsa128s::<TaegeukSponge>::sign_workload(
+                let res = GenericSlhDsa128s::<TaegeukSponge>::sign_with_pk(
                     black_box(&sk_seed),
-                    black_box(&pk_seed),
+                    black_box(&pk_taegeuk),
                     black_box(msg),
                 );
                 spinner.tick();
@@ -161,31 +185,37 @@ fn bench_slh_dsa_comparison(c: &mut Criterion) {
 
     group.bench_function("4. Verify - SHA-256 (Pure Software)", |b| {
         b.iter(|| {
-            GenericSlhDsa128s::<SoftSha256Xof>::verify_workload(
-                black_box(&pk_seed),
+            let valid = GenericSlhDsa128s::<SoftSha256Xof>::verify_with_pk(
+                black_box(&pk_sha2),
                 black_box(msg),
                 black_box(&sig_sha2),
-            )
+            );
+            assert!(valid);
+            valid
         })
     });
 
     group.bench_function("5. Verify - SHA3-256 (Keccak Standard)", |b| {
         b.iter(|| {
-            GenericSlhDsa128s::<Sha3_256Xof>::verify_workload(
-                black_box(&pk_seed),
+            let valid = GenericSlhDsa128s::<Sha3_256Xof>::verify_with_pk(
+                black_box(&pk_sha3),
                 black_box(msg),
                 black_box(&sig_sha3),
-            )
+            );
+            assert!(valid);
+            valid
         })
     });
 
     group.bench_function("6. Verify - Taegeuk Dual-Radix Sponge", |b| {
         b.iter(|| {
-            GenericSlhDsa128s::<TaegeukSponge>::verify_workload(
-                black_box(&pk_seed),
+            let valid = GenericSlhDsa128s::<TaegeukSponge>::verify_with_pk(
+                black_box(&pk_taegeuk),
                 black_box(msg),
                 black_box(&sig_taegeuk),
-            )
+            );
+            assert!(valid);
+            valid
         })
     });
 

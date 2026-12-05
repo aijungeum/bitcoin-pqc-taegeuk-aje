@@ -18,6 +18,19 @@
 ///     Mathematically computes and verifies the multiplicative gate count and Algebraic Degree required when arithmetizing the Taegeuk Sponge into a ZK-STARK (Zero-Knowledge Proof) circuit.
 ///     Demonstrates substantially lower circuit costs compared to legacy standard hashes during ZK-STARK signature aggregation to compress on-chain signature footprints.
 ///
+/// cargo test --release test_slh_dsa_tamper_detection -- --nocapture
+///     keygen
+///     sign_with_pk
+///     verify_with_pk
+///
+/// cargo test --release test_zero_lattice_asymmetric_encryption -- --nocapture
+///     양방향 상호 인증 보안 채널. Two-way mutual authentication secure channel (zero_lattice_pke.rs - 39.85초)
+///
+/// cargo test --release test_rsa_like_workflow -- --nocapture
+///     초고속 단방향 공개키 암호화. High-speed unidirectional public-key encryption (taegeuk_rsa_like.rs - 0.06초)
+///
+/// cargo test --release -- --nocapture
+///     all test
 mod cipher;
 
 use bitcoin_pqc_taegeuk_aje::{AiJungEumCodec, TaegeukDualRadixSponge, ct_eq_bytes};

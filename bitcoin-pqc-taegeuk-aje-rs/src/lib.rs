@@ -3,8 +3,11 @@
 use core::hint::black_box;
 use core::ptr::write_volatile;
 
+pub mod cipher;
 pub mod digest_impl;
 pub mod slh_dsa_generic;
+pub mod taegeuk_rsa_like;
+pub mod zero_lattice_pke;
 pub mod zk_arithmetization;
 pub const PUA_A_START: u32 = 0xF0000;
 pub const PUA_A_LIMIT: u32 = 0xF7FFF;

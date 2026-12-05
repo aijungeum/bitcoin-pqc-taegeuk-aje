@@ -1,6 +1,6 @@
 //! TaegeukDualRadixSponge 기반 AEAD 스트림 암·복호화 및 AI정음 인코딩 모듈
 
-use bitcoin_pqc_taegeuk_aje::{AiJungEumCodec, TaegeukDualRadixSponge, ct_eq_bytes};
+use crate::{AiJungEumCodec, TaegeukDualRadixSponge, ct_eq_bytes};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub struct DualRadixCipher {
