@@ -106,17 +106,21 @@ cargo run --release
 # 2. Asymmetric Defense Benchmark: 1035:1 Sign/Verify (Replaces RSA / ECDSA)
 cargo bench --bench slh_dsa_bench
 
-# 3. Post-Quantum Digital Signature & Tamper Detection (Replaces RSA-PSS / ECDSA)
+# 3. ZK-STARK Arithmetization Gate Reduction Report (-36.4% vs SHA-256)
+cargo test test_zk_arithmetization_report -- --nocapture
+
+# 4. Post-Quantum Digital Signature & Tamper Detection (Replaces RSA-PSS / ECDSA)
 cargo test --release test_slh_dsa_tamper_detection -- --nocapture
 
-# 4. 양방향 상호 인증 보안 채널. Bidirectional Mutually Authenticated Secure Channel (Replaces mTLS / Authenticated ECIES)
+# 5. 양방향 상호 인증 보안 채널. Bidirectional Mutually Authenticated Secure Channel (Replaces mTLS / Authenticated ECIES)
 cargo test --release test_zero_lattice_asymmetric_encryption -- --nocapture
 
-# 5. 초고속 단방향 공개키 암호화. High-Speed Unidirectional Public-Key Encryption & RSA-like Workflow (Replaces RSA-OAEP / ECIES)
+# 6. 초고속 단방향 공개키 암호화. High-Speed Unidirectional Public-Key Encryption & RSA-like Workflow (Replaces RSA-OAEP / ECIES)
 cargo test --release test_rsa_like_workflow -- --nocapture
-
-# 6. ZK-STARK Arithmetization Gate Reduction Report (-36.4% vs SHA-256)
-cargo test test_zk_arithmetization_report -- --nocapture
+ 
+# 7. Adaptive PQC Gateway: NormalWeb128f (SLH-DSA-128f) -> Defense Mode On -> SLH-DSA-128s
+# 평시 고속 웹 환경(SLH-DSA-128f)에서 이상 징후(DDoS 트래픽 급증) 감지 시 SLH-DSA-128s 방어 모드로 동적 전환 및 0ms 다운그레이드 차단 검증 
+cargo test --release test_adaptive_gateway_dynamic_switching -- --nocapture 
 ```
 <br>
 

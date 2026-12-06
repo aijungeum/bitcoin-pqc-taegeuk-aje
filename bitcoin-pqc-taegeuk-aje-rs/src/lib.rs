@@ -3,6 +3,7 @@
 use core::hint::black_box;
 use core::ptr::write_volatile;
 
+pub mod adaptive_slh_dsa;
 pub mod cipher;
 pub mod digest_impl;
 pub mod slh_dsa_generic;

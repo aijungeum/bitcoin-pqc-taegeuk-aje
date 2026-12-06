@@ -1,10 +1,15 @@
 //! Quantum-Resistant Taegeuk HD RSA-Like Non-Interactive Public Key Encryption
-//! 타원곡선(ECDSA) 및 격자(ML-KEM) 가정이 전혀 없는 순수 256비트 태극 스펀지 기반 비동기 공개키 암호
 //!
-//! [양자내성(PQC) 통일 스펙]
+//! 타원곡선(ECDSA) 및 격자(ML-KEM) 가정이 전혀 없는 순수 256비트 태극 스펀지 기반 비동기 공개키 암호
+//! Pure 256-bit Taegeuk Sponge-based asynchronous public-key encryption free of elliptic curve (ECDSA) and lattice (ML-KEM) assumptions
+//!
+//! [양자내성(PQC) 통일 스펙] [Unified Post-Quantum Cryptography (PQC) Specifications]
 //! 1. 256비트(32B) 풀 사이즈 해시 파라미터: Grover 양자 알고리즘 대비 128비트 이상 양자 보안 강도(NIST Level 1+)
+//!    Full-Size 256-bit (32B) Hash Parameters: Achieves >=128-bit quantum security strength (NIST Level 1+) against Grover's quantum algorithm
 //! 2. 니모닉 HD 무제한 세대(Generation) 확장: 단 하나의 12/24단어 니모닉으로 평생 무제한 백업·수신
+//!    Mnemonic HD Unlimited-Generation Expansion: Lifetime unlimited backup and receiving from a single 12/24-word mnemonic
 //! 3. 머클 경로 무결성 검증: 위조된 일회용 슬롯 및 중간자(MITM) 공격 원천 차단
+//!    Merkle Path Integrity Verification: Fundamentally blocks forged one-time slots and Man-in-the-Middle (MITM) attacks
 
 use crate::{TaegeukDualRadixSponge, ct_eq_bytes};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -268,10 +273,12 @@ impl TaegeukRsaEngine {
         plaintext: &[u8],
     ) -> Result<TaegeukRsaCiphertext, &'static str> {
         if receiver_pk.generation != slot.generation {
-            return Err("공개키와 슬롯의 세대(Generation) 번호가 일치하지 않습니다.");
+            return Err(
+                "공개키와 슬롯의 세대(Generation) 번호가 일치하지 않습니다.\nPublic key and slot generation numbers do not match.",
+            );
         }
         if slot.auth_path.len() != POOL_HEIGHT || slot.lamport_pk.len() != KEM_BITS {
-            return Err("잘못된 슬롯 구조입니다.");
+            return Err("Invalid slot structure");
         }
 
         // 1. 256비트 램포트 공개키 무결성 및 머클 트리 경로 검증 (MITM 차단)
@@ -282,7 +289,7 @@ impl TaegeukRsaEngine {
             pk_acc.extend_from_slice(pk1);
         }
         if !ct_eq_bytes(&sponge.hash_bytes(&pk_acc), &slot.slot_pk_hash) {
-            return Err("암호화 차단: 변조된 램포트 공개키입니다.");
+            return Err("Encryption blocked: Tampered Lamport public key.");
         }
 
         let mut node = slot.slot_pk_hash;
@@ -296,7 +303,9 @@ impl TaegeukRsaEngine {
             idx /= 2;
         }
         if !ct_eq_bytes(&node, &receiver_pk.enc_root) {
-            return Err("암호화 차단: 수신자의 공개키 루트(enc_root)와 일치하지 않는 슬롯입니다!");
+            return Err(
+                "암호화 차단: 수신자의 공개키 루트(enc_root)와 일치하지 않는 슬롯입니다\nEncryption blocked: Slot does not match the recipient's public key root (enc_root)",
+            );
         }
 
         // 2. 송신자 일회용 난수 및 128비트 챌린지 생성
@@ -372,10 +381,12 @@ impl TaegeukRsaEngine {
         ct: &TaegeukRsaCiphertext,
     ) -> Result<Vec<u8>, &'static str> {
         if sk.pk.generation != ct.generation {
-            return Err("개인키와 암호문의 세대(Generation) 번호가 다릅니다.");
+            return Err(
+                "개인키와 암호문의 세대(Generation) 번호가 다릅니다.\nPrivate key and ciphertext generation numbers do not match.",
+            );
         }
         if (ct.slot_index as usize) >= POOL_SIZE {
-            return Err("유효하지 않은 슬롯 인덱스입니다.");
+            return Err("Invalid slot index.");
         }
 
         let sponge = TaegeukDualRadixSponge::default();
@@ -421,7 +432,7 @@ impl TaegeukRsaEngine {
             &ct.ciphertext,
         );
         if !ct_eq_bytes(&ct.mac_tag, &expected_mac) {
-            return Err("복호화 실패: 개인키가 다르거나 암호문이 변조되었습니다.");
+            return Err("Decryption failed: Incorrect private key or tampered ciphertext.");
         }
 
         Ok(Self::xor_stream(
@@ -471,7 +482,7 @@ mod tests {
 
     #[test]
     fn test_rsa_like_workflow() {
-        // 1. 사용자가 평생 보관할 단 하나의 니모닉 (12단어)
+        // 1. Mnemonic: 사용자가 평생 보관할 단 하나의 니모닉 (12단어)
         let mnemonic =
             "abandon ability able about above absent absorb abstract absurd abuse access accident";
         let hd_root = TaegeukHdRoot::from_mnemonic(mnemonic, "my_vault_passphrase");

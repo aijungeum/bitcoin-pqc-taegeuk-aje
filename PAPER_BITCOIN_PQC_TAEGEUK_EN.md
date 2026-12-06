@@ -12,7 +12,9 @@ Abstract
 This paper proposes Taegeuk Dual-Radix Sponge, a cryptographic hash primitive designed to resolve the key bottlenecks of transitioning the Bitcoin network to Post-Quantum Cryptography (PQC) against quantum threats from Shor’s and Grover’s algorithms: on-chain block space bloat, full-node verification load, mass transaction spamming, and hardware wallet side-channel attacks.  
 Grounded in the 2.25 (9/4) floor-bound dynamics where a 16⁴ spatial phase axis reaches equilibrium with a 3³ (Base-27) balanced ternary ({-1, 0, +1}) temporal restoring axis, the primitive is engineered using a GF(2⁴) circulant MDS matrix (circ(1, 2, 4, 9), Branch Number = 5) over the irreducible polynomial x⁴ + x + 1 and branchless 64-bit SWAR operations. Integrating this sponge into the NIST post-quantum digital signature standard SLH-DSA-128s (FIPS 205) and evaluating it via empirical benchmarks (Criterion 0.8.2) and ZK-STARK arithmetization analysis demonstrates that it preserves the 7,856-byte signature size while achieving a 1035:1 asymmetric defense profile (12.11 s signing vs. 11.70 ms verification). Furthermore, under zero-knowledge signature aggregation (ZK-STARK Aggregation), it reduces non-linear arithmetic gates by 36.4% compared to SHA-256 and 62.7% compared to SHA3-256.  
 
-Furthermore, beyond simple hashing and digital signatures, this sponge construction integrates support for establishing bidirectional mutually authenticated secure channels via duplex mode, as well as pure hash-based asynchronous public-key encryption with unlimited generation scalability (HD Unlimited-Generation Hash-Based PKE), all within a single primitive—thereby providing a universal quantum-resistant architecture capable of fully replacing existing asymmetric cryptographic functions in Bitcoin P2P networks and wallet communications.  
+Beyond basic hashing and digital signatures, this sponge construction unifies bidirectional, mutually authenticated secure channels (via duplex mode) and pure hash-based asynchronous public-key encryption with unlimited generation scalability (HD Unlimited-Generation Hash-Based PKE) within a single primitive. Consequently, it offers a universal quantum-resistant architecture capable of completely replacing existing asymmetric cryptographic functions across Bitcoin P2P networks and wallet communications.  
+
+To address the distinct demands of different application domains, this study also implements and validates an Adaptive PQC Gateway. This dynamic defense architecture deploys SLH-DSA-128f (optimized for high-speed web and real-time API authentication) alongside SLH-DSA-128s (tailored for Bitcoin L1 and high-security networks) in a dual-track configuration, seamlessly escalating from 128f to 128s upon detecting traffic surges or DDoS anomalies. By enforcing 0ms pre-hash downgrade prevention and a 1035:1 asymmetric computational cost, this approach preserves low-latency performance during normal operations while neutralizing sophisticated botnet flooding attacks at their source.
 <br>
 
 
@@ -101,7 +103,7 @@ In full-node P2P communications (replacing BIP-324) and B2B gateway environments
 
 4) Bitcoin L1 Load Reduction and Asymmetric Defense Architecture  
 
-This study integrates the computational properties of the Taegeuk Dual-Radix Sponge into an asymmetric defense architecture tailored to Bitcoin's three core post-quantum challenges: on-chain capacity limits, transaction spam resistance, and hardware wallet security.  
+4.1 This study integrates the computational properties of the Taegeuk Dual-Radix Sponge into an asymmetric defense architecture tailored to Bitcoin's three core post-quantum challenges: on-chain capacity limits, transaction spam resistance, and hardware wallet security.  
 
 ```
 [Legitimate User / Cold Wallet]  
@@ -124,6 +126,31 @@ This study integrates the computational properties of the Taegeuk Dual-Radix Spo
 2. Mempool Spam Deterrence (1035:1 Sign-to-Verify Asymmetry): Signature generation (12.11 s) is approximately 1035 times more computationally intensive than signature verification (11.70 ms). While negligible for occasional transfers by legitimate users, an attacker attempting to flood the mempool with 10,000 valid post-quantum spam transactions must expend over 32 hours of pure single-core compute time.  
 
 3. Active Security Margin: A 48× computational density relative to standard hashes (based on verification latency) acts as a physical barrier that directly multiplies the time and energy cost of Grover quantum search and large-scale GPU/ASIC brute-force attacks by 48-fold.  
+
+4.2 Domain-Specific Dual-Track Strategy and Dynamic Profile Switching (Adaptive 128f ↔ 128s Gateway)  
+The NIST FIPS 205 standard defines two parameter sets at the same 128-bit quantum security strength (NIST Level 1): SLH-DSA-128s (h=63, d=7, a=12, k=14, 7,856 bytes), which minimizes signature size, and SLH-DSA-128f (h=66, d=22, a=6, k=33, 17,088 bytes), which maximizes signing speed. In this study, we generically engineered the Taegeuk Dual-Radix Sponge to support both profiles and established a dual-track deployment and dynamic switching model tailored to varying network environments.  
+
+```
+[High-Security Layer: Bitcoin L1 / Cold Wallets / P2P Core]  
+  └─▶ Always-On SLH-DSA-128s (7,856 B Minimum Size | 1035:1 Asymmetric Spam Defense)  
+
+[Real-Time Layer: High-Speed Web / Cloud API Gateway]  
+  ├─▶ Normal State (NormalWeb128f)      : SLH-DSA-128f Applied (Ultra-Fast Real-Time Signing & Response)  
+  │     │  
+  │     ▼  [Anomaly Detected: RPS Threshold Exceeded / WAF Alert / Bot Flooding]  
+  │  
+  └─▶ Emergency State (UnderAttack128s) : Dynamic Forced Switch to SLH-DSA-128s  
+        ├─ 1. Domain-Separated Key Derivation (Prevents cross-protocol attacks via SLH_128F vs. SLH_128S tags)  
+        ├─ 2. 0ms Downgrade Prevention (Immediately drops 128f submissions before hash operations in defense mode)  
+        └─ 3. Asymmetric PoW Enforcement (12.11s attacker compute burden vs. 11.70ms ultra-lightweight gateway verification)  
+
+```
+
+1. Domain-Separated Dual Key Bundle (DualProfileIdentity): Prevents cross-protocol attacks by combining domain separation tags (SLH_128F and SLH_128S) with the same master seed to derive independent public keys (pk_128f, pk_128s).  
+
+2. 0ms Pre-Hash Downgrade Prevention: Once the gateway escalates to the UnderAttack128s state, if an attacker submits a computationally cheaper 128f signature, the packet is immediately dropped during signature header and byte-length inspection (17,088 B vs. 7,856 B) before entering cryptographic hash verification, preventing server CPU exhaustion.  
+
+3. Grace-Period-Based Seamless Transition: To prevent dropping requests from legitimate users who were generating 128f signatures immediately prior to the defense mode switch, both profiles are temporarily permitted concurrently during a configurable grace window (grace_period_secs) before locking into 128s-only mode.  
 <br>
 
 
@@ -156,16 +183,39 @@ We implemented the standard Rust digest traits (Update, ExtendableOutput, and Xo
 
 5.3 Empirical Test Results of the Asymmetric Encryption Module  
 
-
 | Protocol Module | Replaced Target (Legacy) | Quantum Security Spec | Core Mechanism | Empirical Verification Result |  
 | :--- | :--- | :---: | :--- | :--- |  
 | `taegeuk_rsa_like` | RSA-OAEP / ECIES | 256-bit Hash / 128-bit PQ | Mnemonic HD Unlimited Generations + Merkle Lamport KEM | Passed consecutive Gen 1 & 2 encryption/decryption and unauthorized key rejection |  
 | `zero_lattice_pke` | mTLS / BIP-324 | 256-bit Hash / 128-bit PQ | SLH-DSA Mutual Auth + 2-Pass KEM + Atomic Ratchet | Passed bidirectional frame encryption/decryption and forged-packet DoS blocking |  
+| adaptive_slh_dsa | Web TLS / L7 WAF | 128-bit PQ (128f ↔ 128s) | Domain-separated dual keys + Anomaly-triggered dynamic switching + 0ms blocking | 128f normal pass → RPS threshold escalation → 128f immediate drop → 128s switch pass |  
 
 
+5.4 ntitative Analysis of ZK-STARK / AIR Arithmetic Circuit Gate Reduction (zk_arithmetization)  
+
+To evaluate the efficiency of zero-knowledge signature aggregation (ZK-STARK Aggregation) for conserving Bitcoin L1 on-chain block space, we used the Fast Möbius Transform to derive the Algebraic Normal Form (ANF) degrees of the 4-bit PRESENT S-Box (maximum degree 3; bit-wise degrees [2, 3, 3, 3]) and compared the number of nonlinear multiplication gates required per hash invocation and per SLH-DSA-128s signature verification (~2,276 hash calls).  
+
+| Internal Hash Primitive | Internal State | Rounds | Nonlinear Gates per Hash | Total Gates for SLH-DSA-128s Verification | Nonlinear Gate Reduction |  
+| :--- | :---: | :---: | :---: | :---: | :---: |  
+| SHA-256 (NIST FIPS 180-4) | 256-bit | 64 | 22,500 | 51,210,000 | Baseline |  
+| SHA3-256 (Keccak-f[1600]) | 1600-bit | 24 | 38,400 | 87,398,400 | - |  
+| Taegeuk Dual-Radix Sponge | 512-bit | 18 | 14,310 | 32,568,360 | -36.4% vs. SHA-256 / -62.7% vs. SHA3 |  
+
+  • Advantages of Free Linear Diffusion over GF(2⁴): Because the 64 Intra-Glyph and Cross-Arm MDS matrix multiplications performed in each round (1,152 operations in total across 18 rounds) are strictly linear (consisting solely of XOR and constant multiplications) over the finite field GF(2⁴), they consume zero nonlinear multiplication gates in AIR/R1CS arithmetic circuits. Consequently, this design drastically reduces both the computational overhead and memory footprint of the prover for on-chain signature aggregation.  
+<br>
 
 
+6) Conclusion  
 
+To facilitate the transition of Bitcoin and high-security networks into the quantum computing era, this study designed a 512-bit constant-time Taegeuk Dual-Radix Sponge—combining a 16⁴ spatial phase axis with a 3³ balanced ternary temporal restoration axis—and implemented and validated a complete cryptographic suite based on Rust 2024.  
 
+Using only a single sponge core, the proposed architecture simultaneously addresses the following four core challenges:  
+
+1. Asymmetric Spam Defense and L1 Settlement Efficiency: When equipped with SLH-DSA-128s, it establishes a 1035:1 asymmetric cost ratio (12.11 s generation vs. 11.70 ms verification) to deter mempool flooding, while supporting on-chain signature compression with 36.4% fewer arithmetic gates than conventional SHA-256 during ZK-STARK aggregation.  
+
+2. Domain-Adaptive Dynamic Defense: By enabling real-time dynamic switching between a high-speed web profile (SLH-DSA-128f) during normal operations and a high-security defense mode (SLH-DSA-128s) under attack—paired with 0ms downgrade prevention—it reconciles high service availability with DDoS resilience.  
+
+3. Elimination of Side-Channel Attack Vectors: By employing a 64-bit SWAR S-Box, branchless operations, and write_volatile-based memory zeroization, it eliminates timing, power, and cold-boot attack surfaces for cold wallets.  
+
+4. Single-Primitive Cryptographic Unification: By unifying a pure hash-based bidirectional ratcheting channel (zero_lattice_pke) and an unlimited-generation HD asynchronous public-key encryption scheme (taegeuk_rsa_like)—free from elliptic curve or lattice assumptions—into a single core, it mitigates cryptographic monoculture risks.  
 
 

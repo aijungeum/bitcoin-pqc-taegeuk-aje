@@ -139,7 +139,6 @@ where
     }
 
     /// 최상위 레이어(layer = D-1)의 머클 트리 루트(pk_root) 계산
-    /// 최상위 레이어(layer = D-1)의 머클 트리 루트(pk_root) 계산
     pub fn keygen(sk_seed: &[u8; N], pk_seed: &[u8; N]) -> SlhDsaPublicKey {
         let mut adrs = [0u8; 32];
         adrs[3] = (D - 1) as u8;
@@ -531,14 +530,14 @@ mod tests {
         // [검증 1] 원본 메시지 + 원본 서명 -> 통과(true)
         assert!(
             GenericSlhDsa128s::<TaegeukSponge>::verify_with_pk(&pk, tx_msg, &sig),
-            "정상 서명 검증 실패"
+            "Failed to verify valid signature"
         );
 
         // [검증 2] 메시지 위변조 (송금액 1.25 BTC -> 9.25 BTC) -> 차단(false)
         let tampered_msg = b"TX: send 9.25 BTC to bc1p_taegeuk_quantum_safe_address";
         assert!(
             !GenericSlhDsa128s::<TaegeukSponge>::verify_with_pk(&pk, tampered_msg, &sig),
-            "변조된 메시지가 검증을 통과함!"
+            "CRITICAL: Tampered message passed verification"
         );
 
         // [검증 3] 서명 데이터 1비트 변조 -> 차단(false)
@@ -546,14 +545,14 @@ mod tests {
         tampered_sig[1024] ^= 0x01;
         assert!(
             !GenericSlhDsa128s::<TaegeukSponge>::verify_with_pk(&pk, tx_msg, &tampered_sig),
-            "변조된 서명이 검증을 통과함!"
+            "CRITICAL: Tampered signature passed verification"
         );
 
         // [검증 4] 다른 사용자의 공개키로 검증 시도 -> 차단(false)
         let wrong_pk = GenericSlhDsa128s::<TaegeukSponge>::keygen(&[0x99u8; 16], &pk_seed);
         assert!(
             !GenericSlhDsa128s::<TaegeukSponge>::verify_with_pk(&wrong_pk, tx_msg, &sig),
-            "타인의 공개키로 서명이 검증됨!"
+            "CRITICAL: 타인의 공개키로 서명이 검증됨. Signature verified with an unauthorized public key"
         );
     }
 }

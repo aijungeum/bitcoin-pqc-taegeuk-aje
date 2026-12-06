@@ -1,10 +1,14 @@
 //! Quantum-Resistant Zero-Lattice Bidirectional Channel & Asymmetric DDoS Gateway
 //! 타원곡선(ECDSA) 및 격자(ML-KEM) 가정이 전혀 없는 순수 256비트 태극 스펀지 + SLH-DSA-128s 양방향 채널
+//! Pure 256-bit Taegeuk Sponge + SLH-DSA-128s bidirectional channel free of elliptic curve (ECDSA) and lattice (ML-KEM) assumptions
 //!
-//! [양자내성(PQC) 핵심 알고리즘 개선]
+//! [양자내성(PQC) 핵심 알고리즘 개선] [Core Post-Quantum Cryptography (PQC) Algorithmic Improvements]
 //! 1. 256비트(32B) 풀 사이즈 해시 키: Grover 양자 알고리즘 대비 128비트 이상 양자 보안 강도(NIST Level 1+) 확보
+//!    Full-Size 256-bit (32B) Hash Keys: Achieves >=128-bit quantum security strength (NIST Level 1+) against Grover's quantum algorithm
 //! 2. 진정한 일방향 해시 KEM (2-Pass): 피어의 일회용 램포트 비밀키 원상(Preimage) 보유자만 세션키 복원 가능
+//!    True One-Way Hash KEM (2-Pass): Only the holder of the peer's one-time Lamport secret key preimage can recover the session key
 //! 3. 무오염 대칭키 래칫(Atomic Ratchet): MAC 검증 통과 후에만 체인 키를 전진시켜 위변조 패킷 DoS 차단
+//!    Unpolluted Symmetric Key Ratchet (Atomic Ratchet): Advances the chain key only after passing MAC verification, preventing forged-packet DoS attacks
 
 use crate::{
     TaegeukDualRadixSponge, ct_eq_bytes,
@@ -188,10 +192,10 @@ impl BidirectionalSession {
     /// 상대방으로부터 수신한 암호화 프레임 검증 및 복호화 (MAC 통과 후에만 상태 전진)
     pub fn open_frame(&mut self, frame: &SecureChannelFrame) -> Result<Vec<u8>, &'static str> {
         if !ct_eq_bytes(&self.session_id, &frame.session_id) {
-            return Err("세션 ID가 일치하지 않습니다.");
+            return Err("Err: Session ID mismatch.");
         }
         if frame.seq != self.rx_counter {
-            return Err("프레임 순서 오류 또는 재전송(Replay) 공격 탐지!");
+            return Err("Err: frame sequence error or replay attack detected");
         }
 
         // 임시 키로 먼저 MAC을 검증하여 위변조 패킷으로 인한 상태 오염(DoS) 차단
@@ -203,7 +207,9 @@ impl BidirectionalSession {
             &frame.ciphertext,
         );
         if !ct_eq_bytes(&frame.frame_mac, &expected_mac) {
-            return Err("프레임 무결성(MAC) 검증 실패: 데이터가 변조되었습니다.");
+            return Err(
+                "프레임 무결성(MAC) 검증 실패: 데이터가 변조되었습니다.\nFrame integrity (MAC) verification failed: Data has been tampered with.",
+            );
         }
 
         // 검증 통과 후에만 수신 래칫 상태 전진 확정
@@ -320,7 +326,7 @@ impl QuantumZeroLatticeChannel {
         req: &PeerHelloRequest,
     ) -> Result<(ServerHelloResponse, BidirectionalSession), &'static str> {
         if req.kem_pk.pairs.len() != KEM_BITS || req.peer_sig.len() != SIG_BYTES {
-            return Err("잘못된 피어 Hello 패킷 구조입니다.");
+            return Err("Invalid peer Hello packet structure.");
         }
 
         let sponge = TaegeukDualRadixSponge::default();
@@ -328,7 +334,7 @@ impl QuantumZeroLatticeChannel {
         // 1. KEM 공개키 커밋먼트 및 Hello 다이제스트 무결성 확인
         let recomputed_commit = Self::compute_kem_commitment(&req.kem_pk.pairs);
         if !ct_eq_bytes(&recomputed_commit, &req.kem_pk.commitment) {
-            return Err("변조된 KEM 공개키 커밋먼트입니다.");
+            return Err("변조된 KEM 공개키 커밋먼트입니다. Tampered KEM public key commitment.");
         }
 
         let mut hello_in = [0u8; 112];
@@ -338,7 +344,7 @@ impl QuantumZeroLatticeChannel {
         hello_in[48..80].copy_from_slice(&req.peer_nonce);
         hello_in[80..112].copy_from_slice(&req.kem_pk.commitment);
         if !ct_eq_bytes(&sponge.hash_bytes(&hello_in), &req.hello_digest) {
-            return Err("Hello 다이제스트 위변조 탐지!");
+            return Err("Hello 다이제스트 위변조 탐지!\nHello digest tampering detected!");
         }
 
         // 2. 피어의 SLH-DSA 서명을 12.3ms 만에 고속 검증 (DDoS 방어)
@@ -347,7 +353,7 @@ impl QuantumZeroLatticeChannel {
             &req.hello_digest,
             &req.peer_sig,
         ) {
-            return Err("접속 차단: 피어 SLH-DSA 서명 검증 실패!");
+            return Err("Connection blocked: Peer SLH-DSA signature verification failed!");
         }
 
         // 3. 서버 임시 난수 및 128비트 챌린지 생성 후 피어의 256비트 램포트 공개키로 비밀 캡슐화
@@ -417,10 +423,10 @@ impl QuantumZeroLatticeChannel {
         resp: &ServerHelloResponse,
     ) -> Result<BidirectionalSession, &'static str> {
         if resp.server_sig.len() != SIG_BYTES {
-            return Err("잘못된 서버 응답 서명 길이입니다.");
+            return Err("Invalid server response signature length.");
         }
         if !ct_eq_bytes(&req.kem_pk.commitment, &kem_sk.expected_commitment) {
-            return Err("KEM 비밀키와 요청 커밋먼트가 일치하지 않습니다.");
+            return Err("KEM secret key does not match request commitment.");
         }
 
         // 1. 서버의 SLH-DSA 서명 검증 (MITM 원천 차단)
@@ -429,7 +435,7 @@ impl QuantumZeroLatticeChannel {
             &resp.auth_mac,
             &resp.server_sig,
         ) {
-            return Err("서버 SLH-DSA 서명 검증 실패!");
+            return Err("Fail: Server SLH-DSA signature verification");
         }
 
         // 2. 피어 자신의 256비트 비밀키(sk)로부터 H(sk)를 재계산하여 마스크 복원
@@ -468,7 +474,7 @@ impl QuantumZeroLatticeChannel {
             &resp.kem_ciphertext,
         );
         if !ct_eq_bytes(&resp.auth_mac, &expected_mac) {
-            return Err("핸드셰이크 응답 무결성(MAC) 검증 실패!");
+            return Err("Fail: Handshake response integrity (MAC) verification");
         }
 
         Ok(BidirectionalSession::from_shared_secret(
@@ -567,12 +573,12 @@ mod tests {
         // 3. [2단계] 서버가 피어 서명을 검증하고 256비트 램포트 KEM으로 비밀 세션키 캡슐화
         let (server_resp, mut server_session) =
             QuantumZeroLatticeChannel::server_respond_hello(&server_sk, &server_pk, &hello_req)
-                .expect("서버 응답 생성 실패");
+                .expect("Failed to generate server response");
 
         // 4. [3단계] 피어가 서버 서명 검증 후 1회용 비밀키로 세션키 복원 (kem_sk는 즉시 폐기됨)
         let mut peer_session =
             QuantumZeroLatticeChannel::peer_finalize_handshake(&hello_req, kem_sk, &server_resp)
-                .expect("피어 핸드셰이크 완료 실패");
+                .expect("Failed to finalize peer handshake");
 
         // 5. 양방향 대칭키 래칫 통신 검증
         let msg_to_server = b"PQC_B2B_TRANSFER: 100.0 BTC -> quantum_safe_vault";
@@ -586,14 +592,14 @@ mod tests {
         // 위변조 차단 후에도 정상 프레임은 래칫 오염 없이 완벽 복호화
         let decrypted1 = server_session
             .open_frame(&frame1)
-            .expect("정상 프레임 복호화 실패");
+            .expect("Failed to decrypt valid frame");
         assert_eq!(decrypted1, msg_to_server);
 
         let msg_to_peer = b"ACK_CONFIRMED: block_height=940200";
         let frame2 = server_session.seal_frame(msg_to_peer);
         let decrypted2 = peer_session
             .open_frame(&frame2)
-            .expect("서버 응답 프레임 복호화 실패");
+            .expect("Failed to decrypt server response frame");
         assert_eq!(decrypted2, msg_to_peer);
     }
 }

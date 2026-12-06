@@ -114,7 +114,7 @@ impl DualRadixCipher {
     /// AI정음 암호문 디코딩 -> 상수 시간 MAC 검증 -> 원본 평문 복호화
     pub fn decrypt_from_aje(&self, aje_ciphertext: &str) -> Result<String, &'static str> {
         let mut chars: Vec<char> = aje_ciphertext.chars().collect();
-        let parity_char = chars.pop().ok_or("암호문이 비어 있습니다.")?;
+        let parity_char = chars.pop().ok_or("Err: Empty Ciphertext.")?;
         let _parity = AiJungEumCodec::decode_base27(parity_char)?;
 
         let mut packet = Vec::with_capacity(chars.len() * 2);
@@ -132,11 +132,11 @@ impl DualRadixCipher {
                 packet.pop();
                 packet.pop();
             }
-            _ => return Err("손상된 암호문 패딩입니다."),
+            _ => return Err("Err: Corrupted ciphertext padding"),
         }
 
         if packet.len() < 32 {
-            return Err("암호문 패킷 길이가 유효하지 않습니다.");
+            return Err("Invalid ciphertext packet length");
         }
 
         let (nonce_slice, rest) = packet.split_at(16);
@@ -147,7 +147,7 @@ impl DualRadixCipher {
 
         let expected_tag = self.compute_mac(&nonce, ciphertext);
         if !ct_eq_bytes(tag_slice, &expected_tag) {
-            return Err("복호화 차단: 비밀번호가 틀렸거나 데이터가 변조되었습니다!");
+            return Err("Decryption blocked: Incorrect password or tampered data");
         }
 
         let keystream = self.generate_keystream(&nonce, ciphertext.len());
@@ -157,7 +157,7 @@ impl DualRadixCipher {
             .map(|(&c, &k)| c ^ k)
             .collect();
 
-        String::from_utf8(pt_bytes).map_err(|_| "UTF-8 디코딩 오류")
+        String::from_utf8(pt_bytes).map_err(|_| "Err: UTF-8 decoding")
     }
 }
 
@@ -170,13 +170,13 @@ pub fn run_cipher_example() {
     println!("=========================================================================");
     println!(" [0] Taegeuk Dual-Radix Sponge & AI정음 암·복호화 예제 (src/cipher.rs)");
     println!("=========================================================================");
-    println!("  > 원본 평문     : '{plaintext}'");
-    println!("  > 설정 비밀번호 : '{password}'\n");
+    println!("  > 원본 plaintext     : '{plaintext}'");
+    println!("  > 설정 password : '{password}'\n");
 
     let cipher = DualRadixCipher::new(password);
     let encrypted_aje = cipher.encrypt_to_aje(plaintext);
-    println!("  [암호화 완료]");
-    println!("  > AI정음 암호문 : {encrypted_aje}");
+    println!("  [Complete Encryption]");
+    println!("  > AiJungEum encrypted : {encrypted_aje}");
     println!(
         "  > 표현 길이     : {}글자 (Nonce + 암호문 + 무결성 태그 포함)\n",
         encrypted_aje.chars().count()
@@ -184,19 +184,19 @@ pub fn run_cipher_example() {
 
     match cipher.decrypt_from_aje(&encrypted_aje) {
         Ok(decrypted) => {
-            println!("  [올바른 비밀번호로 복호화 성공]");
+            println!("  [SUCCESS Decryption. 올바른 비밀번호로 복호화 성공]");
             println!(
-                "  > 복호화 결과   : '{decrypted}' (원본 일치: {})\n",
+                "  > Decrypted Result   : '{decrypted}' (Matches Original: {})\n",
                 plaintext == decrypted
             );
         }
-        Err(e) => println!("  > 오류 발생: {e}\n"),
+        Err(e) => println!("  > Err: {e}\n"),
     }
 
-    println!("  [틀린 비밀번호('{wrong_password}')로 복호화 시도]");
+    println!("  [wrong password('{wrong_password}')로 복호화 시도]");
     let wrong_cipher = DualRadixCipher::new(wrong_password);
     match wrong_cipher.decrypt_from_aje(&encrypted_aje) {
-        Ok(_) => println!("  > 경고: 잘못된 비밀번호가 통과됨!"),
-        Err(e) => println!("  > 상수 시간 보안 차단 성공: {e}\n"),
+        Ok(_) => println!("  > Warning: Incorrect password bypassed verification"),
+        Err(e) => println!("  > [SUCCESS] Constant-time security block succeeded: {e}\n"),
     }
 }

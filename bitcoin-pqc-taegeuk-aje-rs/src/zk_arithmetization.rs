@@ -193,15 +193,24 @@ mod tests {
         let (deg, bit_degs) = ZkArithmetizationAnalyzer::compute_sbox_algebraic_degree();
         assert_eq!(
             deg, 3,
-            "4-bit PRESENT S-Box의 최대 대수적 차수는 3이어야 합니다."
+            "4-bit PRESENT S-Box의 최대 대수적 차수는 3이어야 합니다.\nThe maximum algebraic degree of the 4-bit PRESENT S-Box must be 3."
         );
         assert_eq!(
             bit_degs[0], 2,
-            "출력 0번 비트(LSB)의 대수적 차수는 2입니다."
+            "출력 0번 비트(LSB)의 대수적 차수는 2입니다.\nThe algebraic degree of output bit 0 (LSB) must be 2."
         );
-        assert_eq!(bit_degs[1], 3, "출력 1번 비트의 대수적 차수는 3입니다.");
-        assert_eq!(bit_degs[2], 3, "출력 2번 비트의 대수적 차수는 3입니다.");
-        assert_eq!(bit_degs[3], 3, "출력 3번 비트의 대수적 차수는 3입니다.");
+        assert_eq!(
+            bit_degs[1], 3,
+            "출력 1번 비트의 대수적 차수는 3입니다.\nThe algebraic degree of output bit 1 must be 3."
+        );
+        assert_eq!(
+            bit_degs[2], 3,
+            "출력 2번 비트의 대수적 차수는 3입니다.\nThe algebraic degree of output bit 2 must be 3."
+        );
+        assert_eq!(
+            bit_degs[3], 3,
+            "출력 3번 비트의 대수적 차수는 3입니다.\nhe algebraic degree of output bit 3 must be 3."
+        );
 
         let report = ZkArithmetizationAnalyzer::generate_markdown_report();
         println!("\n{}", report);

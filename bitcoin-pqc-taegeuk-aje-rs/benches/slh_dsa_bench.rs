@@ -118,19 +118,19 @@ fn bench_slh_dsa_comparison(c: &mut Criterion) {
 
     assert!(
         GenericSlhDsa128s::<SoftSha256Xof>::verify_with_pk(&pk_sha2, msg, &sig_sha2),
-        "SHA-256 기준 서명 검증 실패"
+        "Failed to verify SHA-256 baseline signature"
     );
     assert!(
         GenericSlhDsa128s::<Sha3_256Xof>::verify_with_pk(&pk_sha3, msg, &sig_sha3),
-        "SHA3-256 기준 서명 검증 실패"
+        "Failed to verify SHA3-256 baseline signature"
     );
     assert!(
         GenericSlhDsa128s::<TaegeukSponge>::verify_with_pk(&pk_taegeuk, msg, &sig_taegeuk),
-        "Taegeuk 기준 서명 검증 실패"
+        "Taegeuk 기준 서명 검증 실패\nFailed to verify Taegeuk baseline signature"
     );
 
     println!(
-        "  ✓ 모든 기준 서명 크기({SIG_BYTES} Bytes) 및 암호학적 검증 통과 완료(All signatures verified)\n"
+        "  ✓ 모든 기준 서명 크기({SIG_BYTES} Bytes) 및 암호학적 검증 통과 완료(All signatures verified)\n  ✓ All baseline signature sizes ({SIG_BYTES} bytes) and cryptographic verifications passed\n"
     );
 
     let mut group = c.benchmark_group("SLH-DSA-128s (NIST FIPS 205)");

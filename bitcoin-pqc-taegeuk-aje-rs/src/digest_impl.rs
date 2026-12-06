@@ -134,7 +134,7 @@ mod tests {
 
         assert_eq!(
             orig, out,
-            "XOF 첫 32바이트 출력이 원본 hash_bytes()와 완벽히 일치해야 합니다."
+            "XOF 첫 32바이트 출력이 원본 hash_bytes()와 완벽히 일치해야 합니다.\nThe first 32 bytes of XOF output must match the original hash_bytes() output exactly."
         );
     }
 }

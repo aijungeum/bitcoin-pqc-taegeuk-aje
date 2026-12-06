@@ -34,7 +34,11 @@
 /// cargo test --release test_rsa_like_workflow -- --nocapture
 ///     HD Unlimited-Generation Unidirectional PKE & Lamport KEM (Replaces RSA-OAEP / ECIES)
 ///     니모닉 기반 무제한 세대(HD) 확장 단방향 공개키 암호화. (taegeuk_rsa_like.rs - 12.21초)
-
+///
+/// cargo test --release test_adaptive_gateway_dynamic_switching -- --nocapture
+///     Adaptive PQC Gateway: NormalWeb128f (SLH-DSA-128f) -> Defense Mode On -> SLH-DSA-128s
+///     평시 고속 웹 환경(SLH-DSA-128f)에서 이상 징후(DDoS 트래픽 급증) 감지 시 SLH-DSA-128s 방어 모드로 동적 전환 및 0ms 다운그레이드 차단 검증
+///
 /// cargo test --release -- --nocapture
 ///     all test
 mod cipher;
@@ -85,11 +89,13 @@ fn verify_codec() {
     }
 
     println!("=========================================================================");
-    println!(" [1] Rust 상수 시간 코덱 & 메모리 소거 무결성 검증 [PASS]");
-    println!("=========================================================================");
-    println!("  > Hex (64자)    : {hex_str}");
     println!(
-        "  > AI정음 (17자) : {aje_str} (UTF-8: {} bytes, 표현 길이 단축 & 무손실 복원 확인)\n",
+        " [1] Rust 상수 시간 코덱 & 메모리 소거 무결성 검증 [PASS]\n   Rust Constant-Time Codec & Memory Zeroization Integrity Check [PASS]"
+    );
+    println!("=========================================================================");
+    println!("  > Hex (64 chars)    : {hex_str}");
+    println!(
+        "  > AiJungEum (17 chars) : {aje_str} (UTF-8: {} bytes, 표현 길이 단축 & 무손실 복원 확인)\nreduced representation length & lossless recovery verified\n",
         aje_str.len()
     );
 }
@@ -99,10 +105,12 @@ fn run_differential_analysis() {
     let input_diffs: [(usize, u8); 4] = [(0, 0x01), (0, 0x03), (0, 0x0F), (15, 0x80)];
     let round_targets: [usize; 6] = [1usize, 2, 3, 4, 6, 18];
 
-    println!(" [2] 축소 라운드 차분 공격(Differential Cryptanalysis) 확산 분석 (4,000쌍/라운드)");
+    println!(
+        " [2] 축소 라운드 차분 공격 확산 분석(Differential Cryptanalysis Diffusion Analysis) (4000 pairs/round)"
+    );
     println!(
         "{:<8} | {:<8} | {:<17} | {:<18} | {:<10} | {}",
-        "Rounds", "Min HW", "Avg HW (목표:128)", "Active S-Box (64)", "Max DP", "상태 판정"
+        "Rounds", "Min HW", "Avg HW (Target:128)", "Active S-Box (64)", "Max DP", "Status"
     );
     println!("{}", "-".repeat(86));
 
@@ -222,17 +230,17 @@ fn run_precision_sac_and_throughput() {
     }
     let std_prob = (sum_sq_diff / total_cells).sqrt();
 
-    println!(" [3] 정밀 엄격한 눈사태 효과 (Precision SAC, 25,600회 측정)");
+    println!(" [3] 정밀 엄격한 눈사태 효과 (Precision SAC, 25,600 trials)");
     println!("  > 소요 시간            : {sac_elapsed:.3}초");
     println!(
-        "  > 평균 비트 변화율     : {:.4}% (이론치: 50.0000%)",
+        "  > Mean Bit Flip Rate     : {:.4}% (Theoretical: 50.0000%)",
         mean_prob * 100.0
     );
     println!(
-        "  > 실측 출력 표준편차   : {:.4}% (이론치: 5.0000%)",
+        "  > 실측 출력 표준편차(Measured Output StdDev)   : {:.4}% (이론치: 5.0000%)",
         std_prob * 100.0
     );
-    println!("  > 최대 SAC 편향 (Bias) : {max_bias:.4}\n");
+    println!("  > Max SAC Bias  : {max_bias:.4}\n");
 
     let payload = vec![0xA5u8; 10 * 1024 * 1024];
     let t_perf = Instant::now();
@@ -241,9 +249,9 @@ fn run_precision_sac_and_throughput() {
     let perf_elapsed = t_perf.elapsed().as_secs_f64();
     let mb_per_sec = 10.0 / perf_elapsed;
 
-    println!(" [4] 네이티브 처리량 벤치마크 (10 MB 단일 스트림 해싱)");
-    println!("  > 소요 시간            : {perf_elapsed:.4}초");
-    println!("  > 처리 속도            : {mb_per_sec:.2} MB/s");
+    println!(" [4] Native 처리량 벤치마크 (10 MB Single-Stream Hashing)");
+    println!("  > Elapsed Time            : {perf_elapsed:.4}s");
+    println!("  > 처리 속도(Throughput)     : {mb_per_sec:.2} MB/s");
 }
 
 fn main() {
