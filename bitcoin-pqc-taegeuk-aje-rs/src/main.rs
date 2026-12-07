@@ -1,3 +1,6 @@
+/// AiJungEUm Font
+///     https://github.com/aijungeum/font-aijungeum
+///
 /// cargo run --release
 ///     Core Demo
 ///     taegeuk-dual-radix-aje
