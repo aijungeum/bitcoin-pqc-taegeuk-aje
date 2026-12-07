@@ -1,6 +1,10 @@
 //! TaegeukDualRadixSponge 기반 AEAD 스트림 암·복호화 및 AI정음 인코딩 모듈
-
+///
+///   cargo run test test_dualradixcipher en <plain>  <password>
+///   cargo run test test_dualradixcipher de <cipher> <password>
+///
 use crate::{AiJungEumCodec, TaegeukDualRadixSponge, ct_eq_bytes};
+use std::env;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub struct DualRadixCipher {
@@ -32,11 +36,12 @@ impl DualRadixCipher {
         entropy.extend_from_slice(&stack_addr.to_le_bytes());
 
         let full_hash = self.hasher.hash_bytes(&entropy);
-        let mut nonce = [0u8; 16];
-        if let Some(first_half) = full_hash.get(..16) {
-            nonce.copy_from_slice(first_half);
-        }
-        nonce
+
+        full_hash
+            .get(..16)
+            .expect("TaegeukDualRadixSponge::hash_bytes must output at least 16 bytes")
+            .try_into()
+            .expect("slice length is guaranteed to be 16 bytes")
     }
 
     fn generate_keystream(&self, nonce: &[u8; 16], length: usize) -> Vec<u8> {
@@ -75,6 +80,11 @@ impl DualRadixCipher {
     /// 평문 -> 암호화(Nonce + 암호문 + MAC 태그) -> AI정음(16^4) + Base27(3^3) 문자열 인코딩
     pub fn encrypt_to_aje(&self, plaintext: &str) -> String {
         let pt_bytes = plaintext.as_bytes();
+        let pt_len: u32 = pt_bytes
+            .len()
+            .try_into()
+            .expect("plaintext length must fit in u32");
+
         let nonce = self.generate_nonce();
 
         let keystream = self.generate_keystream(&nonce, pt_bytes.len());
@@ -86,19 +96,20 @@ impl DualRadixCipher {
 
         let auth_tag = self.compute_mac(&nonce, &ciphertext);
 
-        let mut packet = Vec::with_capacity(34 + ciphertext.len());
+        // 4B 길이 헤더 + 16B nonce + ciphertext + auth_tag + 최대 1B 정렬 패딩
+        let mut packet =
+            Vec::with_capacity(4 + nonce.len() + ciphertext.len() + auth_tag.len() + 1);
+        packet.extend_from_slice(&pt_len.to_be_bytes());
         packet.extend_from_slice(&nonce);
         packet.extend_from_slice(&ciphertext);
         packet.extend_from_slice(&auth_tag);
 
-        // 2바이트(u16) 단위 정렬을 위한 패딩 플래그 추가
+        // chunks_exact(2)가 모든 바이트를 누락 없이 처리하도록 홀수일 때만 1바이트 패딩
         if packet.len() % 2 == 1 {
-            packet.push(0x01);
-        } else {
-            packet.extend_from_slice(&[0x00, 0x00]);
+            packet.push(0x00);
         }
 
-        let mut aje_encoded = String::with_capacity(packet.len() * 2 + 4);
+        let mut aje_encoded = String::with_capacity((packet.len() / 2) * 3 + 4);
         for chunk in packet.chunks_exact(2) {
             if let [hi, lo] = *chunk {
                 let word = u16::from_be_bytes([hi, lo]);
@@ -115,7 +126,7 @@ impl DualRadixCipher {
     pub fn decrypt_from_aje(&self, aje_ciphertext: &str) -> Result<String, &'static str> {
         let mut chars: Vec<char> = aje_ciphertext.chars().collect();
         let parity_char = chars.pop().ok_or("Err: Empty Ciphertext.")?;
-        let _parity = AiJungEumCodec::decode_base27(parity_char)?;
+        let expected_parity = AiJungEumCodec::decode_base27(parity_char)?;
 
         let mut packet = Vec::with_capacity(chars.len() * 2);
         for ch in chars {
@@ -123,27 +134,29 @@ impl DualRadixCipher {
             packet.extend_from_slice(&word.to_be_bytes());
         }
 
-        // 패딩 제거
-        match packet.last().copied() {
-            Some(0x01) => {
-                packet.pop();
-            }
-            Some(0x00) => {
-                packet.pop();
-                packet.pop();
-            }
-            _ => return Err("Err: Corrupted ciphertext padding"),
-        }
-
-        if packet.len() < 32 {
+        // 1. 앞 4바이트 길이 헤더 추출 (최소 헤더 4B + Nonce 16B + Tag 16B = 36B)
+        if packet.len() < 36 {
             return Err("Invalid ciphertext packet length");
         }
+        let pt_len = u32::from_be_bytes(packet[0..4].try_into().unwrap()) as usize;
 
-        let (nonce_slice, rest) = packet.split_at(16);
-        let (ciphertext, tag_slice) = rest.split_at(rest.len() - 16);
+        // 2. 패리티 문자와 길이 헤더 교차 검증
+        if (pt_len % 27) as u8 != expected_parity {
+            return Err("Err: Parity mismatch or corrupted ciphertext");
+        }
 
-        let mut nonce = [0u8; 16];
-        nonce.copy_from_slice(nonce_slice);
+        // 3. 고정 오프셋 슬라이싱 (끝 0~1바이트 정렬 패딩은 자동 제외)
+        let ct_start = 4 + 16;
+        let tag_start = ct_start + pt_len;
+        let tag_end = tag_start + 16;
+
+        if packet.len() < tag_end {
+            return Err("Err: Truncated ciphertext packet");
+        }
+
+        let nonce: [u8; 16] = packet[4..ct_start].try_into().unwrap();
+        let ciphertext = &packet[ct_start..tag_start];
+        let tag_slice = &packet[tag_start..tag_end];
 
         let expected_tag = self.compute_mac(&nonce, ciphertext);
         if !ct_eq_bytes(tag_slice, &expected_tag) {
@@ -199,4 +212,64 @@ pub fn run_cipher_example() {
         Ok(_) => println!("  > Warning: Incorrect password bypassed verification"),
         Err(e) => println!("  > [SUCCESS] Constant-time security block succeeded: {e}\n"),
     }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_dualradixcipher() {
+        // 터미널에서 넘긴 INPUT_VAL 읽기
+        let val = env::var("INPUT_VAL").expect("INPUT_VAL 환경 변수가 필요합니다");
+        println!("입력받은 값: {}", val);
+        assert_eq!(val, "100");
+    }
+}
+
+/// matching(test_dualradixcipher) -> true
+pub fn run_cli() -> bool {
+    let args: Vec<String> = env::args().collect();
+
+    // 형식: <prog> test test_dualradixcipher <en|de> <data> <password>
+    if args.len() < 6 {
+        return false;
+    }
+    if args[1] != "test" || args[2] != "test_dualradixcipher" {
+        return false;
+    }
+
+    let mode = args[3].as_str();
+    let data = &args[4];
+    let password = &args[5];
+
+    let cipher = DualRadixCipher::new(password);
+
+    match mode {
+        "en" => {
+            // 평문 그대로 사용 (앞뒤 공백도 보존)
+            let ciphertext = cipher.encrypt_to_aje(data);
+            println!("{ciphertext}");
+        }
+        "de" => {
+            // 터미널 복사 시 붙는 trailing newline/공백을 안전하게 제거
+            let trimmed = data.trim();
+            match cipher.decrypt_from_aje(trimmed) {
+                Ok(plain) => println!("{plain}"),
+                Err(e) => {
+                    eprintln!("Err: {e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        other => {
+            eprintln!("Unknown mode '{other}'. Use 'en' or 'de'.");
+            eprintln!("Usage:");
+            eprintln!("  cargo run test test_dualradixcipher en <plain>  <password>");
+            eprintln!("  cargo run test test_dualradixcipher de <cipher> <password>");
+            std::process::exit(2);
+        }
+    }
+
+    true
 }

@@ -256,7 +256,11 @@ fn run_precision_sac_and_throughput() {
 
 fn main() {
     // 처음 암·복호화 예제 실행
-    cipher::run_cipher_example();
+    if cipher::run_cli() {
+        return;
+    } else {
+        cipher::run_cipher_example();
+    }
 
     // 코덱 검증 및 정밀 암호학 벤치마크 실행
     verify_codec();
