@@ -1,3 +1,5 @@
+bitcoin-pqc-taegeuk-aje
+
 비트코인 양자내성 전환을 위한 비대칭 방어형 512비트 상수 시간 스펀지 해시(Taegeuk Dual-Radix Sponge) 연구.  
 Asymmetric-Defense 512-Bit Constant-Time Sponge Hash (Taegeuk Dual-Radix Sponge) for Post-Quantum Bitcoin Transition.  
 
@@ -5,6 +7,8 @@ Asymmetric-Defense 512-Bit Constant-Time Sponge Hash (Taegeuk Dual-Radix Sponge)
 • Affiliation: AiJungEum Research (https://aijungeum.com)  
 • Repository: https://github.com/aijungeum/bitcoin-pqc-taegeuk-aje  
 • Date: December 4, 2026  
+
+• Papers: [한국어 논문](./PAPER_BITCOIN_PQC_TAEGEUK_KO.md) | [English Paper](./PAPER_BITCOIN_PQC_TAEGEUK_EN.md)  
 
 비트코인 양자내성 암호(SLH-DSA-128s)를 위한 상수 시간 512비트 이중 진법 스펀지 해시로, 9배의 안전 마진, 11.70ms의 빠른 검증 속도, 그리고 1035:1 비율의 비대칭 스팸 방어 기능을 제공합니다.  
 Constant-time 512-bit dual-radix sponge hash for Bitcoin PQC (SLH-DSA-128s), featuring a 9x security margin, 11.70ms verification, and 1035:1 asymmetric spam defense.  
