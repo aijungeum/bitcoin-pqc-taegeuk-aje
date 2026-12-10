@@ -137,4 +137,9 @@ cargo test --release test_adaptive_gateway_dynamic_switching -- --nocapture
 | RSA | 파일·키 캡슐화(KEM/DEM), 비동기 보안 메시징 | 웹(HTTPS), API 서버 간 상호 인증 보안 통신 |  
 
 
+## License
+Source code is licensed under the MIT License.
+
+
+
 
